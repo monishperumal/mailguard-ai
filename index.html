@@ -1,0 +1,3492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MailGuard AI — Universal Spam Email Classifier Agent</title>
+  <meta name="description" content="Universal AI agent web application for spam email classification with a transparent 5-stage pipeline, multi-provider parsing, and isolated Spam Quarantine." />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f6f8fa;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #f0f3f7;
+      --card-border: #dce2ea;
+      --border: #d5dce5;
+      --foreground: #111827;
+      --muted-foreground: #596579;
+      --placeholder: #8a94a6;
+      --code-foreground: #1f2937;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #eef2f6;
+      --secondary-foreground: #1f2937;
+      --accent: #2563eb;
+      --link: #2563eb;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0891b2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0d1117;
+        --content: #111722;
+        --card: #161b22;
+        --sidebar: #0f141b;
+        --card-border: #262e3a;
+        --border: #2a3341;
+        --foreground: #e6edf3;
+        --muted-foreground: #919dab;
+        --placeholder: #6b7685;
+        --code-foreground: #d1dae5;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1f2631;
+        --secondary-foreground: #e6edf3;
+        --accent: #3b82f6;
+        --link: #60a5fa;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --error: #f87171;
+        --chart-1: #60a5fa;
+        --chart-2: #22d3ee;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-spam {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
+    }
+    .badge-suspicious {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
+    }
+    .badge-safe {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+    }
+    .badge-primary {
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+    }
+    .badge-neutral {
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--muted-foreground);
+      border: 1px solid var(--border);
+    }
+    .surface-spam-banner {
+      background: color-mix(in srgb, var(--error) 8%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--error) 28%, var(--border));
+    }
+    .surface-warn-banner {
+      background: color-mix(in srgb, var(--warning) 9%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border));
+    }
+    .surface-safe-banner {
+      background: color-mix(in srgb, var(--success) 8%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--success) 26%, var(--border));
+    }
+    .surface-primary-banner {
+      background: color-mix(in srgb, var(--primary) 8%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+    }
+    .nav-item {
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .nav-item:hover {
+      background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    }
+    .nav-item.active {
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .nav-item.active-spam {
+      background: color-mix(in srgb, var(--error) 12%, transparent);
+      color: var(--error);
+      font-weight: 600;
+    }
+    .email-row {
+      transition: background-color 120ms ease;
+    }
+    .email-row:hover {
+      background: color-mix(in srgb, var(--foreground) 4%, transparent);
+    }
+    .email-row.selected {
+      background: color-mix(in srgb, var(--primary) 9%, transparent);
+    }
+    mark.spam-hl {
+      background: color-mix(in srgb, var(--error) 22%, transparent);
+      color: var(--foreground);
+      padding: 0 3px;
+      border-radius: 3px;
+      border-bottom: 1.5px solid var(--error);
+    }
+    mark.warn-hl {
+      background: color-mix(in srgb, var(--warning) 24%, transparent);
+      color: var(--foreground);
+      padding: 0 3px;
+      border-radius: 3px;
+      border-bottom: 1.5px solid var(--warning);
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 32%, transparent);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+    }
+    .toast-enter {
+      animation: toastIn 180ms ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stage-pulse {
+      animation: stagePulse 700ms ease-in-out infinite alternate;
+    }
+    @keyframes stagePulse {
+      from { opacity: 0.65; }
+      to { opacity: 1; }
+    }
+    input[type="text"], input[type="email"], input[type="search"], textarea, select {
+      background: var(--content);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+    }
+    input[type="text"]:focus, input[type="email"]:focus, input[type="search"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    input::placeholder, textarea::placeholder {
+      color: var(--placeholder);
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      transition: filter 120ms ease, transform 80ms ease;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:active { transform: translateY(0.5px); }
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border: 1px solid var(--border);
+      transition: background-color 120ms ease;
+    }
+    .btn-secondary:hover {
+      background: color-mix(in srgb, var(--foreground) 7%, var(--secondary));
+    }
+    .btn-danger {
+      background: color-mix(in srgb, var(--error) 12%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
+      transition: background-color 120ms ease;
+    }
+    .btn-danger:hover {
+      background: color-mix(in srgb, var(--error) 20%, transparent);
+    }
+    .btn-success {
+      background: color-mix(in srgb, var(--success) 13%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+      transition: background-color 120ms ease;
+    }
+    .btn-success:hover {
+      background: color-mix(in srgb, var(--success) 22%, transparent);
+    }
+    .drop-active {
+      border-color: var(--primary) !important;
+      background: color-mix(in srgb, var(--primary) 8%, var(--content)) !important;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div id="app" class="flex flex-col lg:flex-row h-full min-h-[600px] w-full overflow-hidden">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 bg-[var(--sidebar)] border-r border-[var(--border)] select-none">
+      <!-- Brand -->
+      <div class="px-4 py-4 border-b border-[var(--border)] flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-semibold text-sm tracking-tight truncate">MailGuard AI</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">Universal Spam Agent</div>
+        </div>
+      </div>
+
+      <!-- Primary CTA -->
+      <div class="px-3 pt-3 pb-1">
+        <button id="sidebar-scan-btn" data-nav="scan" class="w-full btn-primary rounded-lg px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          Scan New Email
+        </button>
+      </div>
+
+      <!-- Nav sections -->
+      <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-5" aria-label="Mailbox navigation">
+        <div>
+          <div class="px-2.5 mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Mailboxes</div>
+          <div class="space-y-0.5" id="sidebar-folders"></div>
+        </div>
+        <div>
+          <div class="px-2.5 mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">AI Agent</div>
+          <div class="space-y-0.5" id="sidebar-tools"></div>
+        </div>
+      </nav>
+
+      <!-- Agent status footer -->
+      <div class="p-3 border-t border-[var(--border)] space-y-2">
+        <div class="rounded-lg bg-[var(--card)] border border-[var(--card-border)] p-2.5 text-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-[var(--foreground)]">Detection Engine</span>
+            <span class="badge-safe rounded px-1.5 py-0.5 text-xs font-medium">Active</span>
+          </div>
+          <div class="flex items-center justify-between text-[var(--muted-foreground)]">
+            <span>Spam Threshold</span>
+            <span id="sidebar-threshold" class="font-mono-num text-[var(--foreground)]">60/100</span>
+          </div>
+          <div class="flex items-center justify-between text-[var(--muted-foreground)]">
+            <span>Model Updates</span>
+            <span id="sidebar-updates" class="font-mono-num text-[var(--foreground)]">0</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile / Tablet Header + Scrollable Nav -->
+    <div class="lg:hidden shrink-0 bg-[var(--sidebar)] border-b border-[var(--border)]">
+      <div class="flex items-center justify-between gap-2 px-3 py-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <span class="font-semibold text-sm truncate">MailGuard AI</span>
+        </div>
+        <button data-nav="scan" class="btn-primary rounded-md px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Scan
+        </button>
+      </div>
+      <div id="mobile-nav" class="flex items-center gap-1 px-2 pb-2 overflow-x-auto no-scrollbar whitespace-nowrap"></div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-[var(--background)]">
+      <!-- Top Bar -->
+      <header class="shrink-0 px-4 sm:px-5 py-3 border-b border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 id="view-title" class="text-base sm:text-lg font-semibold tracking-tight leading-snug truncate">Spam Quarantine</h1>
+          <p id="view-subtitle" class="text-xs text-[var(--muted-foreground)] truncate">Detected spam &amp; phishing emails isolated from your clean inbox</p>
+        </div>
+        <div id="header-actions" class="flex items-center gap-2 shrink-0 flex-wrap"></div>
+      </header>
+
+      <!-- Dynamic Content Container -->
+      <div id="workspace" class="flex-1 min-h-0 min-w-0 overflow-hidden flex flex-col"></div>
+    </main>
+  </div>
+
+  <!-- Mobile Detail Sheet / Modal -->
+  <div id="mobile-detail-modal" class="hidden fixed inset-0 z-50 lg:hidden flex flex-col bg-[var(--background)]"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[92vw] sm:max-w-sm pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & BUILT-IN KNOWLEDGE BASE
+      // =========================================================================
+      const STORAGE_KEY = 'mailguard_ai_state_v1';
+
+      const OFFICIAL_BRAND_DOMAINS = {
+        paypal: ['paypal.com', 'paypal.co.uk', 'paypal.me'],
+        microsoft: ['microsoft.com', 'office.com', 'office365.com', 'live.com', 'outlook.com'],
+        apple: ['apple.com', 'icloud.com'],
+        amazon: ['amazon.com', 'amazon.in', 'amazon.co.uk', 'aws.amazon.com'],
+        google: ['google.com', 'gmail.com', 'accounts.google.com', 'workspace.google.com'],
+        netflix: ['netflix.com'],
+        chase: ['chase.com'],
+        'bank of america': ['bankofamerica.com'],
+        dhl: ['dhl.com', 'dhl.de'],
+        fedex: ['fedex.com'],
+        ups: ['ups.com'],
+        irs: ['irs.gov'],
+        coinbase: ['coinbase.com'],
+        binance: ['binance.com'],
+        docusign: ['docusign.com', 'docusign.net'],
+        zoom: ['zoom.us'],
+        linkedin: ['linkedin.com'],
+        github: ['github.com'],
+        stripe: ['stripe.com'],
+        meta: ['meta.com', 'facebook.com', 'instagram.com'],
+        dropbox: ['dropbox.com'],
+      };
+
+      const SUSPICIOUS_TLDS = new Set([
+        'xyz', 'top', 'click', 'zip', 'tk', 'ml', 'ga', 'cf', 'gq',
+        'buzz', 'loan', 'win', 'ru', 'quest', 'rest', 'work', 'icu',
+        'monster', 'shop', 'cam', 'vip', 'cyou', 'cfd', 'sbs', 'live'
+      ]);
+
+      const URL_SHORTENERS = new Set([
+        'bit.ly', 'tinyurl.com', 't.co', 'ow.ly', 'rb.gy', 'shorturl.at',
+        'is.gd', 'cutt.ly', 'tiny.cc', 'goo.gl', 'buff.ly', 'rebrand.ly'
+      ]);
+
+      const CRITICAL_EXTS = new Set([
+        'exe', 'scr', 'bat', 'cmd', 'js', 'vbs', 'hta', 'iso', 'jar',
+        'ps1', 'msi', 'com', 'pif', 'lnk', 'apk'
+      ]);
+      const MACRO_EXTS = new Set(['xlsm', 'docm', 'pptm', 'dotm', 'xltm']);
+      const ARCHIVE_EXTS = new Set(['zip', 'rar', '7z', 'tar', 'gz']);
+
+      const FREE_EMAIL_DOMAINS = new Set([
+        'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'aol.com',
+        'protonmail.com', 'mail.com', 'yandex.com', 'zoho.com'
+      ]);
+
+      const CATEGORY_RULES = [
+        {
+          name: 'Phishing',
+          phrases: [
+            'verify your account', 'confirm your identity', 'account suspended',
+            'unusual sign-in', 'unauthorized login', 'reset your password',
+            'security alert', 'update your billing', 'restore access',
+            'locked permanently', 'validate your mailbox', 'password expires today',
+            'sign in immediately', 'banking credentials', 'one-time passcode',
+            'confirm your card', 'security verification'
+          ]
+        },
+        {
+          name: 'Lottery/Prize',
+          phrases: [
+            'congratulations you won', 'you have been selected', 'claim your prize',
+            'lottery winner', 'lucky winner', 'sweepstakes', 'inheritance fund',
+            'unclaimed funds', 'million dollars', 'jackpot', 'free iphone',
+            'selected as a winner', 'cash award', 'beneficiary'
+          ]
+        },
+        {
+          name: 'Financial Scam',
+          phrases: [
+            'double your bitcoin', 'guaranteed return', 'wire transfer',
+            'crypto giveaway', 'risk-free investment', 'passive income',
+            'urgent invoice', 'overdue payment', 'gift card', 'western union',
+            'bank transfer details', 'wallet seed phrase', 'act fast profit',
+            '100% return', 'earn $5,000', 'earn $10,000', 'secret method',
+            'exclusive airdrop', 'claim tokens'
+          ]
+        },
+        {
+          name: 'Malware/Attachment',
+          phrases: [
+            'open the attached', 'enable macros', 'enable content',
+            'attached invoice', 'scanned document', 'remittance advice',
+            'delivery exception', 'shipment hold', 'download the file',
+            'extract the archive', 'password protected zip', 'view document offline'
+          ]
+        },
+        {
+          name: 'Bulk Promo',
+          phrases: [
+            'limited time offer', 'act now', 'buy now', '100% free',
+            'no obligation', 'click here now', 'exclusive deal',
+            'weight loss', 'miracle cure', 'rank #1 on google',
+            'seo services', 'guaranteed traffic', 'discount code expires',
+            'last chance', 'save 90%', 'free trial today', 'special promotion'
+          ]
+        }
+      ];
+
+      const URGENCY_PHRASES = [
+        'immediately', 'urgent', '24 hours', '12 hours', '48 hours',
+        'final notice', 'final warning', 'act now', 'right away',
+        'before it is too late', 'suspended', 'terminated', 'deactivated',
+        'expires today', 'action required', 'don\'t delay', 'last chance'
+      ];
+
+      const OBFUSCATED_PATTERNS = [
+        { regex: /\bf[r3][e3][e3]\b/i, label: 'fr3e' },
+        { regex: /\bv[i1!][a@4]gr[a@4]\b/i, label: 'v1agra' },
+        { regex: /\bp[a@4]yp[a@4][l1]\b/i, label: 'p@ypal' },
+        { regex: /\bm[i1]cr[o0]s[o0]ft\b/i, label: 'micros0ft' },
+        { regex: /\bc[a@4][s$5]h\b/i, label: 'c$sh' },
+        { regex: /\bc[l1][i1]ck\b/i, label: 'cl1ck' },
+        { regex: /\b[a@4]m[a@4]z[o0]n\b/i, label: 'amaz0n' },
+        { regex: /\bw[i1]nn[e3]r\b/i, label: 'w1nner' },
+        { regex: /\bcr[y]pt[o0]\b/i, label: 'crypt0' }
+      ];
+
+      // Pre-trained balanced Multinomial Naive Bayes baseline counts
+      const BASE_NB_DATA = {
+        spamDocs: 120,
+        hamDocs: 120,
+        spam: {
+          urgent: 42, immediately: 38, suspended: 36, verify: 48, password: 32,
+          account: 45, click: 50, winner: 34, prize: 31, lottery: 28,
+          claim: 40, free: 46, bonus: 25, bitcoin: 29, crypto: 27,
+          guaranteed: 30, profit: 24, millions: 22, million: 26, cash: 33,
+          congratulations: 31, selected: 29, wire: 21, transfer: 25, fund: 20,
+          funds: 22, gift: 21, card: 20, limited: 28, offer: 34,
+          discount: 23, expires: 27, expire: 24, deactivated: 26, unauthorized: 25,
+          locked: 28, billing: 26, overdue: 24, invoice: 22, macro: 19,
+          macros: 20, attachment: 21, attached: 20, archive: 18, passworded: 16,
+          jackpot: 22, sweepstakes: 18, miracle: 19, weight: 17, loss: 16,
+          seo: 20, ranking: 16, airdrop: 24, wallet: 26, seed: 18,
+          phrase: 17, invest: 24, return: 22, double: 20, secret: 19,
+          beneficiary: 21, inheritance: 19, passcode: 18, credentials: 23,
+          restore: 24, validate: 22, permanently: 23, login: 27, signin: 21,
+          notice: 26, warning: 24, shipment: 16, custom: 15, customs: 19,
+          delay: 18, deal: 22, exclusive: 24, promo: 19, unsubscribe: 14,
+          buy: 22, fast: 20, now: 35, today: 32, hours: 30,
+          dollars: 24, usd: 20, btc: 22, eth: 16, tokens: 20
+        },
+        ham: {
+          meeting: 44, agenda: 30, project: 38, team: 42, schedule: 28,
+          review: 36, pull: 26, request: 28, repository: 20, commit: 20,
+          branch: 18, merged: 22, deploy: 18, deployment: 18, release: 22,
+          notes: 30, minutes: 22, roadmap: 20, quarter: 18, sprint: 24,
+          ticket: 20, feedback: 28, thanks: 45, thank: 38, regards: 36,
+          sincerely: 20, best: 34, hi: 32, hello: 28, discussion: 24,
+          slides: 20, attached: 10, invoice: 12, receipt: 30, statement: 26,
+          monthly: 26, summary: 30, report: 32, payout: 20, transaction: 20,
+          order: 24, shipped: 18, itinerary: 22, flight: 24, reservation: 22,
+          booking: 22, confirmation: 26, gate: 14, departure: 16, arrival: 16,
+          university: 18, lecture: 16, assignment: 18, professor: 16, campus: 14,
+          calendar: 24, invite: 22, updated: 24, docs: 20, documentation: 18,
+          github: 22, stripe: 18, aws: 20, cloud: 18, usage: 18,
+          budget: 20, lunch: 18, coffee: 16, tomorrow: 28, friday: 24,
+          monday: 22, week: 30, afternoon: 20, morning: 20, questions: 26,
+          let: 24, know: 28, please: 22, follow: 20, check: 16
+        }
+      };
+
+      const PROVIDERS = [
+        { name: 'Gmail', format: 'RFC-822 / Google ARC', headers: 'Authentication-Results, X-Google-*' },
+        { name: 'Outlook / 365', format: 'MIME / Exchange', headers: 'X-MS-Exchange, SCL, SPF' },
+        { name: 'Apple Mail', format: '.eml / iCloud', headers: 'X-Apple-*, X-Proofpoint' },
+        { name: 'Yahoo Mail', format: 'RFC-822 / YMail', headers: 'X-YMail-*, DKIM-Signature' },
+        { name: 'Proton Mail', format: 'MIME / OpenPGP', headers: 'X-Pm-*, Authentication-Results' },
+        { name: 'Thunderbird', format: '.eml / .mbox', headers: 'From, Return-Path, X-Mozilla-*' },
+        { name: 'Zoho Mail', format: 'RFC-822 / SMTP', headers: 'X-ZohoMail-*, Received-SPF' },
+        { name: 'Generic IMAP', format: 'Raw Text / Paste', headers: 'Auto-extracted From/Subject/URLs' }
+      ];
+
+      // =========================================================================
+      // 2. UTILITIES
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function defangUrl(url) {
+        return String(url || '')
+          .replace(/^https:\/\//i, 'hxxps://')
+          .replace(/^http:\/\//i, 'hxxp://')
+          .replace(/\./g, '[.]');
+      }
+
+      function uid() {
+        return 'em_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function formatTime(iso) {
+        if (!iso) return 'Just now';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        const now = new Date();
+        const diffMin = Math.floor((now - d) / 60000);
+        if (diffMin < 1) return 'Just now';
+        if (diffMin < 60) return diffMin + 'm ago';
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24 && d.toDateString() === now.toDateString()) return diffHr + 'h ago';
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      }
+
+      function extractEmailParts(raw) {
+        const s = String(raw || '').trim();
+        const match = s.match(/^(?:"?([^"<]*?)"?\s*)?<\s*([^>\s]+)\s*>$/);
+        if (match) {
+          const email = match[2].trim().toLowerCase();
+          return {
+            raw: s,
+            name: (match[1] || '').trim() || email.split('@')[0],
+            email,
+            domain: (email.split('@')[1] || '').toLowerCase()
+          };
+        }
+        const bare = s.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+        if (bare) {
+          const email = bare[1].toLowerCase();
+          const name = s.replace(bare[0], '').replace(/["'<>()]/g, '').trim();
+          return { raw: s, name: name || email.split('@')[0], email, domain: (email.split('@')[1] || '').toLowerCase() };
+        }
+        return { raw: s, name: s || 'Unknown Sender', email: '', domain: '' };
+      }
+
+      function getTld(domain) {
+        const parts = String(domain || '').toLowerCase().split('.');
+        return parts.length > 1 ? parts[parts.length - 1] : '';
+      }
+
+      function tokenize(text) {
+        return String(text || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s'-]/g, ' ')
+          .split(/\s+/)
+          .filter(t => t.length >= 3 && t.length <= 24 && !STOPWORDS.has(t));
+      }
+
+      const STOPWORDS = new Set([
+        'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had',
+        'her', 'was', 'one', 'our', 'out', 'has', 'have', 'been', 'from', 'that',
+        'this', 'with', 'they', 'will', 'would', 'there', 'their', 'what', 'about',
+        'which', 'when', 'make', 'like', 'time', 'just', 'into', 'your', 'some',
+        'could', 'them', 'other', 'than', 'then', 'also', 'more', 'very', 'were'
+      ]);
+
+      // =========================================================================
+      // 3. UNIVERSAL EMAIL PARSER (RFC-822 / .eml / Gmail / Outlook / Plain)
+      // =========================================================================
+      function decodeMimeWords(str) {
+        return String(str || '').replace(/=\?([^?]+)\?([BQ])\?([^?]*)\?=/gi, (_, charset, enc, text) => {
+          try {
+            if (enc.toUpperCase() === 'B') {
+              return atob(text.replace(/\s+/g, ''));
+            }
+            return text.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (__, h) => String.fromCharCode(parseInt(h, 16)));
+          } catch (e) {
+            return text;
+          }
+        });
+      }
+
+      function extractUrlsFromText(text) {
+        const urls = [];
+        const seen = new Set();
+
+        // Anchor tags if HTML present
+        const anchorRe = /<a\b[^>]*href=["']?([^"'\s>]+)["']?[^>]*>([\s\S]*?)<\/a>/gi;
+        let m;
+        while ((m = anchorRe.exec(text)) !== null) {
+          const href = m[1].trim();
+          const label = m[2].replace(/<[^>]+>/g, '').trim();
+          if (/^https?:\/\//i.test(href)) {
+            addUrl(href, label);
+          }
+        }
+
+        // Raw URLs
+        const rawRe = /\b((?:https?:\/\/|www\.)[^\s<>"')\]]+)/gi;
+        const stripped = text.replace(/<[^>]+>/g, ' ');
+        while ((m = rawRe.exec(stripped)) !== null) {
+          let href = m[1].replace(/[.,;:!?]+$/, '');
+          if (/^www\./i.test(href)) href = 'http://' + href;
+          addUrl(href, '');
+        }
+
+        function addUrl(href, label) {
+          const key = href.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          let domain = '';
+          let isIp = false;
+          let hasAt = false;
+          try {
+            const parsed = new URL(href);
+            domain = parsed.hostname.toLowerCase();
+            hasAt = Boolean(parsed.username || parsed.password || href.split('?')[0].includes('@'));
+            isIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain) || domain.startsWith('[');
+          } catch (e) {
+            const dm = href.match(/^https?:\/\/([^/:?#]+)/i);
+            domain = dm ? dm[1].toLowerCase() : '';
+            isIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
+            hasAt = href.split('?')[0].includes('@');
+          }
+          const tld = getTld(domain);
+          const isShortener = URL_SHORTENERS.has(domain.replace(/^www\./, ''));
+          const isSuspiciousTld = SUSPICIOUS_TLDS.has(tld);
+          const lookalikeBrand = detectLookalikeDomain(domain);
+
+          // Check anchor text mismatch (e.g. text says paypal.com, links elsewhere)
+          let labelMismatch = false;
+          if (label && /\b([a-z0-9-]+\.(?:com|net|org|co|io|gov|in|uk))\b/i.test(label)) {
+            const shown = label.match(/\b([a-z0-9-]+\.(?:com|net|org|co|io|gov|in|uk))\b/i)[1].toLowerCase();
+            if (domain && !domain.endsWith(shown)) labelMismatch = true;
+          }
+
+          urls.push({
+            href,
+            label,
+            domain,
+            tld,
+            isIp,
+            hasAt,
+            isShortener,
+            isSuspiciousTld,
+            lookalikeBrand,
+            labelMismatch
+          });
+        }
+
+        return urls;
+      }
+
+      function detectLookalikeDomain(domain) {
+        const d = String(domain || '').toLowerCase();
+        if (!d) return null;
+        // Direct official match
+        for (const [brand, domains] of Object.entries(OFFICIAL_BRAND_DOMAINS)) {
+          if (domains.some(od => d === od || d.endsWith('.' + od))) return null;
+        }
+        // Homoglyph normalization (0->o, 1->l, rn->m, vv->w)
+        const norm = d
+          .replace(/0/g, 'o')
+          .replace(/1/g, 'l')
+          .replace(/3/g, 'e')
+          .replace(/5/g, 's')
+          .replace(/@/g, 'a')
+          .replace(/rn/g, 'm');
+
+        for (const [brand, domains] of Object.entries(OFFICIAL_BRAND_DOMAINS)) {
+          const compactBrand = brand.replace(/\s+/g, '');
+          if (compactBrand.length >= 4 && (d.includes(compactBrand) || norm.includes(compactBrand))) {
+            // Check if it looks like brand spoofing in a third-party domain
+            if (['google', 'paypal', 'microsoft', 'apple', 'amazon', 'netflix', 'dhl', 'fedex', 'chase', 'coinbase', 'binance', 'docusign', 'irs'].includes(compactBrand)) {
+              return brand;
+            }
+          }
+        }
+        return null;
+      }
+
+      function stripHtmlSafely(html) {
+        return String(html || '')
+          .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+          .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .replace(/<\/p>|<\/div>|<\/li>|<\/tr>/gi, '\n')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&nbsp;/gi, ' ')
+          .replace(/&amp;/gi, '&')
+          .replace(/&lt;/gi, '<')
+          .replace(/&gt;/gi, '>')
+          .replace(/&#39;/gi, "'")
+          .replace(/&quot;/gi, '"')
+          .replace(/[ \t]{2,}/g, ' ')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+
+      function detectSourceProvider(rawHeadersText, fromDomain) {
+        const h = String(rawHeadersText || '').toLowerCase();
+        if (h.includes('x-google-') || h.includes('arc-authentication-results') || h.includes('mx.google.com')) return 'Gmail';
+        if (h.includes('x-ms-exchange') || h.includes('x-microsoft-antispam') || h.includes('protection.outlook.com')) return 'Outlook / 365';
+        if (h.includes('x-apple-') || h.includes('x-proofpoint') || h.includes('icloud.com')) return 'Apple Mail';
+        if (h.includes('x-ymail-') || h.includes('mail.yahoo.com')) return 'Yahoo Mail';
+        if (h.includes('x-pm-') || h.includes('protonmail')) return 'Proton Mail';
+        if (h.includes('x-zohomail') || h.includes('zohomail')) return 'Zoho Mail';
+        if (h.includes('x-mozilla-')) return 'Thunderbird';
+        if (fromDomain === 'gmail.com') return 'Gmail';
+        if (fromDomain === 'outlook.com' || fromDomain === 'hotmail.com') return 'Outlook / 365';
+        if (fromDomain === 'icloud.com') return 'Apple Mail';
+        if (fromDomain === 'yahoo.com') return 'Yahoo Mail';
+        return 'Generic IMAP';
+      }
+
+      function parseAuthStatus(headerStr, key) {
+        const re = new RegExp(key + '\\s*=\\s*(pass|fail|softfail|neutral|none|temperror|permerror)', 'i');
+        const m = String(headerStr || '').match(re);
+        return m ? m[1].toLowerCase() : 'unknown';
+      }
+
+      function parseUniversalEmail(rawText, filename) {
+        const normalizedRaw = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const lines = normalizedRaw.split('\n');
+
+        // Detect if text begins with RFC-822 style headers
+        let headerEndIdx = -1;
+        let headerCount = 0;
+        for (let i = 0; i < Math.min(lines.length, 160); i++) {
+          const line = lines[i];
+          if (line.trim() === '') {
+            if (headerCount >= 1) headerEndIdx = i;
+            break;
+          }
+          if (/^[A-Za-z][A-Za-z0-9-]{1,40}:\s*/.test(line)) {
+            headerCount++;
+          } else if (/^\s+/.test(line) && headerCount > 0) {
+            // folded continuation line
+          } else {
+            break;
+          }
+        }
+
+        const headers = {};
+        let rawHeadersText = '';
+        let bodyRaw = normalizedRaw;
+
+        if (headerEndIdx !== -1 && headerCount >= 1) {
+          rawHeadersText = lines.slice(0, headerEndIdx).join('\n');
+          bodyRaw = lines.slice(headerEndIdx + 1).join('\n');
+
+          let lastKey = '';
+          for (const line of lines.slice(0, headerEndIdx)) {
+            if (/^\s+/.test(line) && lastKey) {
+              headers[lastKey] += ' ' + line.trim();
+            } else {
+              const idx = line.indexOf(':');
+              if (idx > 0) {
+                const k = line.slice(0, idx).trim().toLowerCase();
+                const v = line.slice(idx + 1).trim();
+                headers[k] = headers[k] ? headers[k] + '\n' + v : v;
+                lastKey = k;
+              }
+            }
+          }
+        }
+
+        // Attachment filenames from MIME content-disposition/name
+        const attachments = [];
+        const attRe = /(?:filename|name)\s*=\s*"?([^";\r\n]+)"?/gi;
+        let am;
+        while ((am = attRe.exec(normalizedRaw)) !== null) {
+          const fn = am[1].trim();
+          if (fn && !attachments.includes(fn) && fn.includes('.')) {
+            attachments.push(fn);
+          }
+        }
+
+        // If multipart, extract best text body
+        let bodyText = bodyRaw;
+        const boundaryMatch = (headers['content-type'] || '').match(/boundary="?([^";]+)"?/i);
+        if (boundaryMatch) {
+          const parts = bodyRaw.split('--' + boundaryMatch[1]);
+          let plainPart = '';
+          let htmlPart = '';
+          for (const p of parts) {
+            const pLower = p.toLowerCase();
+            if (pLower.includes('content-type: text/plain') && !plainPart) {
+              plainPart = p.split(/\n\n/).slice(1).join('\n\n').trim();
+            } else if (pLower.includes('content-type: text/html') && !htmlPart) {
+              htmlPart = p.split(/\n\n/).slice(1).join('\n\n').trim();
+            }
+          }
+          bodyText = plainPart || (htmlPart ? htmlPart : bodyRaw);
+        }
+
+        // Extract URLs before stripping HTML so anchor mismatches are caught
+        const urls = extractUrlsFromText(bodyText);
+        const hasHtml = /<(?:html|body|div|table|a|script|style|img|p)\b/i.test(bodyText);
+        const cleanBody = hasHtml ? stripHtmlSafely(bodyText) : bodyText.trim();
+
+        const fromParts = extractEmailParts(decodeMimeWords(headers['from'] || ''));
+        const replyToParts = headers['reply-to'] ? extractEmailParts(decodeMimeWords(headers['reply-to'])) : null;
+        const returnPathParts = headers['return-path'] ? extractEmailParts(headers['return-path']) : null;
+        const authCombined = [headers['authentication-results'] || '', headers['arc-authentication-results'] || '', headers['received-spf'] || ''].join(' ');
+
+        const sourceFormat = headerCount >= 2
+          ? (filename && filename.toLowerCase().endsWith('.eml') ? 'RFC-822 (.eml)' : 'RFC-822 Raw Headers')
+          : (filename ? 'File (' + filename.split('.').pop().toUpperCase() + ')' : 'Plain Text');
+
+        return {
+          id: uid(),
+          sourceFormat,
+          provider: detectSourceProvider(rawHeadersText, fromParts.domain),
+          fromRaw: fromParts.raw || 'Unknown Sender',
+          fromName: fromParts.name || 'Unknown Sender',
+          fromEmail: fromParts.email || '',
+          fromDomain: fromParts.domain || '',
+          replyTo: replyToParts ? replyToParts.email : '',
+          replyToDomain: replyToParts ? replyToParts.domain : '',
+          returnPath: returnPathParts ? returnPathParts.email : '',
+          returnPathDomain: returnPathParts ? returnPathParts.domain : '',
+          to: decodeMimeWords(headers['to'] || 'you@example.com'),
+          subject: decodeMimeWords(headers['subject'] || (filename ? filename : '(No Subject)')),
+          date: headers['date'] ? new Date(headers['date']).toISOString() : new Date().toISOString(),
+          spf: parseAuthStatus(authCombined, 'spf'),
+          dkim: parseAuthStatus(authCombined, 'dkim'),
+          dmarc: parseAuthStatus(authCombined, 'dmarc'),
+          attachments,
+          urls,
+          hasHtml,
+          body: cleanBody,
+          rawHeaders: rawHeadersText || 'No raw headers supplied (parsed from plain text).'
+        };
+      }
+
+      function splitBatchEmails(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return [];
+        if (/^---+\s*$/m.test(text)) {
+          return text.split(/\n?---+\s*\n/).map(s => s.trim()).filter(Boolean);
+        }
+        if (/^===+\s*$/m.test(text)) {
+          return text.split(/\n?===+\s*\n/).map(s => s.trim()).filter(Boolean);
+        }
+        if (/^From \S+@/m.test(text)) {
+          return text.split(/\n(?=From \S+@)/).map(s => s.trim()).filter(Boolean);
+        }
+        return [text];
+      }
+
+      // =========================================================================
+      // 4. 5-STAGE AI AGENT SPAM CLASSIFICATION ENGINE
+      // =========================================================================
+      function cloneBaseNb() {
+        return {
+          spamDocs: BASE_NB_DATA.spamDocs,
+          hamDocs: BASE_NB_DATA.hamDocs,
+          spam: { ...BASE_NB_DATA.spam },
+          ham: { ...BASE_NB_DATA.ham },
+          userUpdates: 0
+        };
+      }
+
+      function computeNaiveBayes(tokens, nbModel) {
+        const vocab = new Set([...Object.keys(nbModel.spam), ...Object.keys(nbModel.ham)]);
+        const V = vocab.size + 1;
+        const totalSpam = Object.values(nbModel.spam).reduce((a, b) => a + b, 0);
+        const totalHam = Object.values(nbModel.ham).reduce((a, b) => a + b, 0);
+
+        let logOdds = Math.log((nbModel.spamDocs + 1) / (nbModel.hamDocs + 1));
+        const contributions = [];
+
+        const uniqueTokens = Array.from(new Set(tokens));
+        for (const t of uniqueTokens) {
+          const sCount = nbModel.spam[t] || 0;
+          const hCount = nbModel.ham[t] || 0;
+          if (sCount === 0 && hCount === 0) continue;
+          const pSpam = (sCount + 1) / (totalSpam + V);
+          const pHam = (hCount + 1) / (totalHam + V);
+          const delta = Math.log(pSpam / pHam);
+          const freq = Math.min(3, tokens.filter(x => x === t).length);
+          logOdds += delta * freq;
+          contributions.push({ token: t, delta: delta * freq, sCount, hCount });
+        }
+
+        contributions.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+        const probability = 1 / (1 + Math.exp(-Math.max(-10, Math.min(10, logOdds * 0.65))));
+        return { probability, logOdds, topTokens: contributions.slice(0, 8) };
+      }
+
+      function trainNaiveBayes(nbModel, email, label) {
+        const tokens = tokenize(email.subject + ' ' + email.body);
+        const bucket = label === 'spam' ? nbModel.spam : nbModel.ham;
+        if (label === 'spam') nbModel.spamDocs += 1;
+        else nbModel.hamDocs += 1;
+        for (const t of tokens) {
+          bucket[t] = (bucket[t] || 0) + 2;
+        }
+        nbModel.userUpdates = (nbModel.userUpdates || 0) + 1;
+      }
+
+      function classifyEmail(email, state) {
+        const cfg = state.settings;
+        const nbModel = state.nbModel;
+        const blocklist = new Set((state.blocklist || []).map(d => d.toLowerCase()));
+        const allowlist = new Set((state.allowlist || []).map(d => d.toLowerCase()));
+
+        const trace = [];
+        const signals = [];
+        const flaggedPhrases = [];
+        const warnPhrases = [];
+
+        // -----------------------------------------------------------------------
+        // STAGE 1: Ingest & Normalize
+        // -----------------------------------------------------------------------
+        const rawBody = String(email.body || '');
+        const rawSubject = String(email.subject || '');
+        const zeroWidthCount = (rawBody.match(/[\u200B-\u200D\uFEFF]/g) || []).length;
+        const normBody = rawBody.replace(/[\u200B-\u200D\uFEFF]/g, '');
+        const combinedText = (rawSubject + '\n' + normBody);
+        const lowerCombined = combinedText.toLowerCase();
+        const tokens = tokenize(combinedText);
+        const urls = Array.isArray(email.urls) && email.urls.length ? email.urls : extractUrlsFromText(normBody);
+        const attachments = Array.isArray(email.attachments) ? email.attachments : [];
+
+        const stage1Notes = [
+          `Normalized format: ${email.sourceFormat || 'Plain Text'} (${email.provider || 'Generic IMAP'})`,
+          `Extracted ${tokens.length} tokens, ${urls.length} URL${urls.length === 1 ? '' : 's'}, ${attachments.length} attachment${attachments.length === 1 ? '' : 's'}`
+        ];
+        if (zeroWidthCount > 0) {
+          stage1Notes.push(`Detected ${zeroWidthCount} hidden zero-width character(s) (filter evasion attempt)`);
+        }
+        trace.push({
+          stage: 1,
+          title: 'Ingest & Normalize',
+          status: zeroWidthCount > 0 ? 'warn' : 'ok',
+          summary: stage1Notes.join(' · ')
+        });
+
+        // -----------------------------------------------------------------------
+        // STAGE 2: Header & Sender Authentication (raw 0–30 scale)
+        // -----------------------------------------------------------------------
+        let headerScore = 0;
+        const headerNotes = [];
+        const fromDomain = (email.fromDomain || '').toLowerCase();
+        const fromNameLower = (email.fromName || '').toLowerCase();
+        const isAllowlisted = fromDomain && (allowlist.has(fromDomain) || allowlist.has((email.fromEmail || '').toLowerCase()));
+        const isBlocklisted = fromDomain && (blocklist.has(fromDomain) || blocklist.has((email.fromEmail || '').toLowerCase()));
+
+        if (isBlocklisted) {
+          headerScore += 30;
+          signals.push({ group: 'header', severity: 'high', text: `Sender domain "${fromDomain}" is on your Blocklist` });
+          headerNotes.push('Explicit Blocklist match');
+        } else if (isAllowlisted) {
+          headerNotes.push(`Allowlisted domain "${fromDomain}"`);
+        }
+
+        // Display name brand spoofing
+        let spoofedBrand = null;
+        for (const [brand, officialDomains] of Object.entries(OFFICIAL_BRAND_DOMAINS)) {
+          if (fromNameLower.includes(brand)) {
+            const isOfficial = officialDomains.some(od => fromDomain === od || fromDomain.endsWith('.' + od));
+            if (fromDomain && !isOfficial) {
+              spoofedBrand = brand;
+              break;
+            }
+          }
+        }
+        if (spoofedBrand) {
+          headerScore += 18;
+          signals.push({ group: 'header', severity: 'high', text: `Display name spoofs "${spoofedBrand}" from unofficial domain "${fromDomain}"` });
+          headerNotes.push(`Brand spoof (${spoofedBrand})`);
+        }
+
+        // Reply-To / Return-Path mismatch
+        if (email.replyToDomain && fromDomain && email.replyToDomain !== fromDomain && !email.replyToDomain.endsWith('.' + fromDomain)) {
+          headerScore += 14;
+          signals.push({ group: 'header', severity: 'high', text: `Reply-To (${email.replyToDomain}) differs from sender domain (${fromDomain})` });
+          headerNotes.push('Reply-To mismatch');
+          if (!FREE_EMAIL_DOMAINS.has(fromDomain) && FREE_EMAIL_DOMAINS.has(email.replyToDomain)) {
+            headerScore += 6;
+            signals.push({ group: 'header', severity: 'medium', text: `Custom domain redirects replies to free webmail (${email.replyToDomain})` });
+          }
+        }
+        if (email.returnPathDomain && fromDomain && email.returnPathDomain !== fromDomain && !email.returnPathDomain.endsWith('.' + fromDomain) && !fromDomain.endsWith('.' + email.returnPathDomain)) {
+          headerScore += 7;
+          signals.push({ group: 'header', severity: 'medium', text: `Return-Path (${email.returnPathDomain}) mismatches From (${fromDomain})` });
+          headerNotes.push('Return-Path mismatch');
+        }
+
+        // SPF / DKIM / DMARC
+        if (email.spf === 'fail') {
+          headerScore += 10;
+          signals.push({ group: 'header', severity: 'high', text: 'SPF authentication FAILED' });
+          headerNotes.push('SPF fail');
+        } else if (email.spf === 'softfail') {
+          headerScore += 6;
+          signals.push({ group: 'header', severity: 'medium', text: 'SPF returned SoftFail (unverified sending IP)' });
+          headerNotes.push('SPF softfail');
+        }
+        if (email.dkim === 'fail') {
+          headerScore += 10;
+          signals.push({ group: 'header', severity: 'high', text: 'DKIM cryptographic signature FAILED' });
+          headerNotes.push('DKIM fail');
+        }
+        if (email.dmarc === 'fail') {
+          headerScore += 12;
+          signals.push({ group: 'header', severity: 'high', text: 'DMARC alignment FAILED' });
+          headerNotes.push('DMARC fail');
+        }
+        if (email.spf === 'pass' && email.dkim === 'pass') {
+          headerScore = Math.max(0, headerScore - 4);
+          headerNotes.push('SPF & DKIM passed');
+        } else if (email.dkim === 'pass' && email.spf === 'softfail') {
+          headerScore = Math.max(0, headerScore - 2);
+        }
+
+        // Suspicious TLD & generated address patterns
+        const fromTld = getTld(fromDomain);
+        if (SUSPICIOUS_TLDS.has(fromTld)) {
+          headerScore += 10;
+          signals.push({ group: 'header', severity: 'high', text: `High-risk sender TLD (.${fromTld})` });
+          headerNotes.push(`Risky TLD .${fromTld}`);
+        }
+        const localPart = (email.fromEmail || '').split('@')[0] || '';
+        const digitCount = (localPart.match(/\d/g) || []).length;
+        if (digitCount >= 4 || (fromDomain.split('-').length >= 3)) {
+          headerScore += 6;
+          signals.push({ group: 'header', severity: 'medium', text: 'Sender address resembles automated/disposable account pattern' });
+          headerNotes.push('Disposable address pattern');
+        }
+
+        headerScore = Math.max(0, Math.min(30, headerScore));
+        trace.push({
+          stage: 2,
+          title: 'Header & Sender Auth',
+          status: headerScore >= 14 ? 'bad' : headerScore >= 6 ? 'warn' : 'ok',
+          summary: headerNotes.length ? headerNotes.join(' · ') : (fromDomain ? `Sender domain "${fromDomain}" shows no anomalies` : 'No authentication headers provided')
+        });
+
+        // -----------------------------------------------------------------------
+        // STAGE 3: Content & NLP Analysis (Naive Bayes + Phrases, raw 0–40 scale)
+        // -----------------------------------------------------------------------
+        const nb = computeNaiveBayes(tokens, nbModel);
+        let contentScore = Math.round(nb.probability * 22); // up to 22 pts from NB probability
+        const categoryHits = {};
+        let bestCat = 'Legitimate';
+        let bestCatHits = 0;
+
+        for (const cat of CATEGORY_RULES) {
+          let hits = 0;
+          for (const phrase of cat.phrases) {
+            if (lowerCombined.includes(phrase)) {
+              hits++;
+              flaggedPhrases.push(phrase);
+              signals.push({ group: 'content', severity: cat.name === 'Bulk Promo' ? 'medium' : 'high', text: `${cat.name} lure detected: "${phrase}"` });
+            }
+          }
+          if (hits > 0) {
+            categoryHits[cat.name] = hits;
+            if (hits > bestCatHits) {
+              bestCatHits = hits;
+              bestCat = cat.name;
+            }
+          }
+        }
+        const severePhraseHits = Object.entries(categoryHits)
+          .filter(([name]) => name !== 'Bulk Promo')
+          .reduce((a, [, v]) => a + v, 0);
+        const promoPhraseHits = categoryHits['Bulk Promo'] || 0;
+        const totalPhraseHits = severePhraseHits + promoPhraseHits;
+        contentScore += Math.min(18, severePhraseHits * 6 + promoPhraseHits * 3);
+
+        // Urgency cues
+        let urgencyHits = 0;
+        for (const u of URGENCY_PHRASES) {
+          if (lowerCombined.includes(u)) {
+            urgencyHits++;
+            warnPhrases.push(u);
+          }
+        }
+        if (urgencyHits >= 2) {
+          contentScore += Math.min(8, urgencyHits * 3);
+          signals.push({ group: 'content', severity: 'medium', text: `High pressure urgency language (${urgencyHits} triggers)` });
+        }
+
+        // Obfuscation & shouting
+        for (const op of OBFUSCATED_PATTERNS) {
+          if (op.regex.test(combinedText)) {
+            contentScore += 6;
+            signals.push({ group: 'content', severity: 'high', text: `Obfuscated spam keyword evasion pattern detected (${op.label})` });
+          }
+        }
+        if (zeroWidthCount > 0) {
+          contentScore += 8;
+          signals.push({ group: 'content', severity: 'high', text: `Hidden zero-width characters (${zeroWidthCount}) attempting to evade filters` });
+        }
+
+        // Uppercase ratio & exclamation marks in subject/body
+        const letters = (rawSubject + ' ' + normBody).replace(/[^a-zA-Z]/g, '');
+        const uppers = (rawSubject + ' ' + normBody).replace(/[^A-Z]/g, '');
+        const capsRatio = letters.length > 15 ? uppers.length / letters.length : 0;
+        const exclamCount = ((rawSubject + ' ' + normBody).match(/!/g) || []).length;
+        if (capsRatio > 0.32 || exclamCount >= 4) {
+          contentScore += 5;
+          signals.push({ group: 'content', severity: 'medium', text: `Aggressive formatting (caps ${Math.round(capsRatio * 100)}%, ${exclamCount} exclamation marks)` });
+        }
+
+        // Money/prize density
+        const moneyMatches = (combinedText.match(/(?:\$|€|£|₹)\s?\d[\d,.]*(?:\s?(?:million|billion|k|usd))?|\b\d[\d,.]*\s?(?:usd|btc|eth|dollars)\b/gi) || []).length;
+        if (moneyMatches >= 2 && (totalPhraseHits > 0 || nb.probability > 0.55)) {
+          contentScore += 4;
+          signals.push({ group: 'content', severity: 'medium', text: `Multiple monetary lures detected (${moneyMatches} mentions)` });
+        }
+
+        // Reduce false positives when email is purely mild promo with passing DKIM and no severe threats
+        if (severePhraseHits === 0 && bestCat === 'Bulk Promo' && email.dkim === 'pass' && urls.every(u => !u.isIp && !u.lookalikeBrand && !u.isSuspiciousTld)) {
+          contentScore = Math.max(0, Math.min(contentScore, 24));
+        }
+
+        contentScore = Math.max(0, Math.min(40, contentScore));
+        trace.push({
+          stage: 3,
+          title: 'Content & NLP (Naive Bayes)',
+          status: contentScore >= 20 ? 'bad' : contentScore >= 10 ? 'warn' : 'ok',
+          summary: `Naive Bayes spam prob: ${Math.round(nb.probability * 100)}% · ${totalPhraseHits} threat phrase(s) · ${urgencyHits} urgency cue(s)`
+        });
+
+        // -----------------------------------------------------------------------
+        // STAGE 4: URL & Attachment Risk Inspection (raw 0–30 scale)
+        // -----------------------------------------------------------------------
+        let urlScore = 0;
+        const urlNotes = [];
+
+        for (const u of urls) {
+          if (u.isIp) {
+            urlScore += 18;
+            signals.push({ group: 'url', severity: 'high', text: `Raw IP address URL detected (${u.domain})` });
+            urlNotes.push('Raw IP link');
+          }
+          if (u.hasAt) {
+            urlScore += 15;
+            signals.push({ group: 'url', severity: 'high', text: `URL contains "@" credential/redirect obfuscation` });
+            urlNotes.push('@ URL trick');
+          }
+          if (u.labelMismatch) {
+            urlScore += 20;
+            signals.push({ group: 'url', severity: 'high', text: `Mismatched link text ("${u.label}") redirects to ${u.domain}` });
+            urlNotes.push('Mismatched link');
+          }
+          if (u.lookalikeBrand) {
+            urlScore += 18;
+            signals.push({ group: 'url', severity: 'high', text: `Lookalike phishing domain impersonating "${u.lookalikeBrand}": ${u.domain}` });
+            urlNotes.push(`Lookalike (${u.lookalikeBrand})`);
+          }
+          if (u.isShortener) {
+            urlScore += 9;
+            signals.push({ group: 'url', severity: 'medium', text: `Obfuscated shortened URL (${u.domain})` });
+            urlNotes.push('Shortened URL');
+          }
+          if (u.isSuspiciousTld && !u.lookalikeBrand) {
+            urlScore += 10;
+            signals.push({ group: 'url', severity: 'high', text: `Link points to high-risk TLD (.${u.tld}): ${u.domain}` });
+            urlNotes.push(`Risky link .${u.tld}`);
+          }
+        }
+        if (urls.length >= 5) {
+          urlScore += 5;
+          signals.push({ group: 'url', severity: 'low', text: `High external link count (${urls.length} URLs)` });
+        }
+
+        // Attachment risk
+        let criticalAtt = false;
+        for (const fn of attachments) {
+          const parts = fn.toLowerCase().split('.');
+          const ext = parts.length > 1 ? parts[parts.length - 1] : '';
+          const prevExt = parts.length > 2 ? parts[parts.length - 2] : '';
+          if (parts.length >= 3 && CRITICAL_EXTS.has(ext) && ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'png', 'txt'].includes(prevExt)) {
+            urlScore += 28;
+            criticalAtt = true;
+            signals.push({ group: 'url', severity: 'high', text: `Double-extension malware disguise attachment: "${fn}"` });
+            urlNotes.push(`Double-ext ${fn}`);
+          } else if (CRITICAL_EXTS.has(ext)) {
+            urlScore += 26;
+            criticalAtt = true;
+            signals.push({ group: 'url', severity: 'high', text: `Executable/script attachment blocked: "${fn}"` });
+            urlNotes.push(`Risky file .${ext}`);
+          } else if (MACRO_EXTS.has(ext)) {
+            urlScore += 18;
+            criticalAtt = true;
+            signals.push({ group: 'url', severity: 'high', text: `Macro-enabled document attachment: "${fn}"` });
+            urlNotes.push(`Macro doc .${ext}`);
+          } else if (ARCHIVE_EXTS.has(ext) && (urgencyHits > 0 || lowerCombined.includes('invoice') || lowerCombined.includes('password'))) {
+            urlScore += 15;
+            signals.push({ group: 'url', severity: 'medium', text: `Archive attachment "${fn}" paired with invoice/urgency cues` });
+            urlNotes.push(`Archive .${ext}`);
+          }
+        }
+
+        urlScore = Math.max(0, Math.min(30, urlScore));
+        trace.push({
+          stage: 4,
+          title: 'URL & Attachment Scan',
+          status: urlScore >= 14 ? 'bad' : urlScore >= 7 ? 'warn' : 'ok',
+          summary: urlNotes.length ? Array.from(new Set(urlNotes)).join(' · ') : `Checked ${urls.length} link(s) and ${attachments.length} attachment(s) — clean`
+        });
+
+        // -----------------------------------------------------------------------
+        // STAGE 5: Decision Aggregation & Quarantine Routing
+        // -----------------------------------------------------------------------
+        const wH = cfg.weights.header / 30;
+        const wC = cfg.weights.content / 40;
+        const wU = cfg.weights.url / 30;
+        const weightSum = cfg.weights.header + cfg.weights.content + cfg.weights.url || 100;
+
+        let totalScore = Math.round(((headerScore * wH) + (contentScore * wC) + (urlScore * wU)) * (100 / weightSum));
+
+        // Safety override rules (severe threats only — never override mild Bulk Promo)
+        if (isAllowlisted && !criticalAtt) {
+          totalScore = Math.min(totalScore, 10);
+        } else if (isBlocklisted) {
+          totalScore = Math.max(totalScore, 92);
+        } else if (criticalAtt && (spoofedBrand || urgencyHits >= 1)) {
+          totalScore = Math.max(totalScore, 84);
+        } else if (spoofedBrand && urls.some(u => u.lookalikeBrand || u.isIp || u.labelMismatch)) {
+          totalScore = Math.max(totalScore, 86);
+        } else if (severePhraseHits >= 2 && nb.probability >= 0.72) {
+          totalScore = Math.max(totalScore, 72);
+        } else if (bestCat === 'Bulk Promo' && promoPhraseHits >= 2 && email.spf === 'softfail' && email.dkim !== 'pass') {
+          totalScore = Math.max(totalScore, 64);
+        }
+
+        totalScore = Math.max(0, Math.min(100, totalScore));
+
+        // Refine category if still Legitimate but flagged as spam
+        if (bestCat === 'Legitimate' && totalScore >= cfg.suspiciousThreshold) {
+          if (criticalAtt) bestCat = 'Malware/Attachment';
+          else if (spoofedBrand || urls.some(u => u.lookalikeBrand || u.labelMismatch)) bestCat = 'Phishing';
+          else bestCat = 'Bulk Promo';
+        }
+
+        let verdict = 'safe';
+        let folder = 'inbox';
+        if (totalScore >= cfg.spamThreshold) {
+          verdict = 'spam';
+          folder = 'spam';
+        } else if (totalScore >= cfg.suspiciousThreshold) {
+          verdict = 'suspicious';
+          folder = 'suspicious';
+        }
+
+        const confidence = Math.min(99, Math.max(60, Math.round(
+          verdict === 'spam' ? 68 + (totalScore - cfg.spamThreshold) * 0.8 :
+          verdict === 'safe' ? 72 + (cfg.suspiciousThreshold - totalScore) * 0.85 :
+          62 + Math.abs(totalScore - ((cfg.spamThreshold + cfg.suspiciousThreshold) / 2)) * 0.6
+        )));
+
+        const actionLabel =
+          verdict === 'spam' ? 'Quarantined → Spam Quarantine (links defanged)' :
+          verdict === 'suspicious' ? 'Held → Suspicious Review' :
+          'Delivered → Clean Inbox';
+
+        trace.push({
+          stage: 5,
+          title: 'AI Agent Decision',
+          status: verdict === 'spam' ? 'bad' : verdict === 'suspicious' ? 'warn' : 'ok',
+          summary: `Score ${totalScore}/100 (${confidence}% confidence) · ${actionLabel}`
+        });
+
+        const uniqueFlagged = Array.from(new Set(flaggedPhrases)).sort((a, b) => b.length - a.length);
+        const uniqueWarn = Array.from(new Set(warnPhrases)).sort((a, b) => b.length - a.length);
+
+        return {
+          score: totalScore,
+          verdict,
+          folder,
+          confidence,
+          category: verdict === 'safe' ? 'Legitimate' : bestCat,
+          breakdown: {
+            header: headerScore,
+            headerMax: 30,
+            content: contentScore,
+            contentMax: 40,
+            url: urlScore,
+            urlMax: 30
+          },
+          nbProbability: Math.round(nb.probability * 100),
+          nbLogOdds: Number(nb.logOdds.toFixed(2)),
+          topTokens: nb.topTokens,
+          signals,
+          trace,
+          flaggedPhrases: uniqueFlagged,
+          warnPhrases: uniqueWarn,
+          spoofedBrand,
+          isAllowlisted,
+          isBlocklisted,
+          urls
+        };
+      }
+
+      // =========================================================================
+      // 5. DEMO UNIVERSAL EMAIL DATASET & PRESETS
+      // =========================================================================
+      function createSeedEmails() {
+        const now = Date.now();
+        const minsAgo = m => new Date(now - m * 60000).toISOString();
+
+        const rawSeeds = [
+          {
+            id: 'seed_1',
+            date: minsAgo(14),
+            sourceFormat: 'Gmail Original (.eml)',
+            provider: 'Gmail',
+            fromRaw: '"PayPal Security Support" <alert-8942@paypal-verify-center.top>',
+            replyTo: 'recovery@desk-claims.xyz',
+            returnPath: 'bounce@mailer92.top',
+            to: 'alex.morgan@company.org',
+            subject: 'URGENT: Your PayPal account has been suspended — verify within 24 hours!',
+            spf: 'fail', dkim: 'fail', dmarc: 'fail',
+            attachments: [],
+            body: `Dear Valued Customer,\n\nWe detected an unauthorized login attempt on your PayPal account from an unknown device. Your account suspended status is active and will be locked permanently unless you confirm your identity immediately.\n\nPlease verify your account within 24 hours to restore access:\nhttps://paypa1-secure-login.top/verify/session?id=48291\n\nFailure to update your billing details right away will result in permanent termination.\n\nPayPal Security Support Team`
+          },
+          {
+            id: 'seed_2',
+            date: minsAgo(48),
+            sourceFormat: 'MIME / Exchange',
+            provider: 'Outlook / 365',
+            fromRaw: '"Microsoft 365 IT Admin" <admin@corp-sso-reset.click>',
+            replyTo: 'helpdesk@reset-portal.click',
+            returnPath: 'noreply@corp-sso-reset.click',
+            to: 'alex.morgan@company.org',
+            subject: 'Action Required: Your Microsoft 365 password expires today!',
+            spf: 'softfail', dkim: 'fail', dmarc: 'fail',
+            attachments: [],
+            body: `Hello Employee,\n\nFinal Notice: Your corporate password expires today. To keep receiving email and avoid having your mailbox deactivated, validate your mailbox and sign in immediately.\n\nKeep current password:\nhttp://198.51.100.77/o365/login?user=alex\n\nBackup portal: http://bit.ly/3xResetNow\n\nIT Service Desk`
+          },
+          {
+            id: 'seed_3',
+            date: minsAgo(115),
+            sourceFormat: 'RFC-822 (.eml)',
+            provider: 'Apple Mail',
+            fromRaw: '"DHL Express Delivery" <dispatch@dhl-customs-clearance.xyz>',
+            replyTo: 'agent@fastcargo-docs.ru',
+            returnPath: 'bounce@dhl-customs-clearance.xyz',
+            to: 'alex.morgan@company.org',
+            subject: 'Delivery Exception: Customs Fee & Scanned Document Attached',
+            spf: 'fail', dkim: 'none', dmarc: 'fail',
+            attachments: ['DHL_Invoice_49281.pdf.exe'],
+            body: `Shipment Hold Notice:\n\nYour parcel could not be delivered due to an unpaid customs fee of $4.99. Open the attached invoice immediately to reschedule your delivery exception.\n\nAttachment: DHL_Invoice_49281.pdf.exe\n\nDo not delay — parcel will be returned in 24 hours.`
+          },
+          {
+            id: 'seed_4',
+            date: minsAgo(260),
+            sourceFormat: 'RFC-822 / YMail',
+            provider: 'Yahoo Mail',
+            fromRaw: '"Global Lottery Foundation" <claims2026@lucky-award-desk.win>',
+            replyTo: 'payout.officer@gmail.com',
+            returnPath: 'info@lucky-award-desk.win',
+            to: 'alex.morgan@company.org',
+            subject: 'CONGRATULATIONS YOU WON $2,500,000.00 USD!! CLAIM YOUR PRIZE NOW',
+            spf: 'fail', dkim: 'fail', dmarc: 'none',
+            attachments: [],
+            body: `CONGRATULATIONS YOU WON!!\n\nYou have been selected as a lucky winner of our International Sweepstakes Lottery Award. You are the beneficiary of $2,500,000 USD cash award!\n\nTo claim your prize, send your full name, phone number, and bank transfer details to our claims officer immediately. Act now before this unclaimed funds offer expires today!\n\nClaim portal: http://tinyurl.com/claim-win-2026`
+          },
+          {
+            id: 'seed_5',
+            date: minsAgo(410),
+            sourceFormat: 'Generic IMAP',
+            provider: 'Generic IMAP',
+            fromRaw: '"Crypto Wealth Syndicate" <vip@airdrop-doubler.buzz>',
+            replyTo: 'support@airdrop-doubler.buzz',
+            returnPath: 'vip@airdrop-doubler.buzz',
+            to: 'alex.morgan@company.org',
+            subject: 'Exclusive Airdrop: Double your Bitcoin with 100% guaranteed return!',
+            spf: 'none', dkim: 'fail', dmarc: 'none',
+            attachments: [],
+            body: `Urgent Limited Time Offer!!\n\nJoin our secret method crypto giveaway and double your Bitcoin in 12 hours! Guaranteed return of $10,000 profit from a $1,000 deposit.\n\nConnect your wallet seed phrase now to claim tokens:\nhttps://binance-bonus-claim.top/airdrop\n\nAct fast profit windows close in 12 hours! Zero risk passive income!`
+          },
+          {
+            id: 'seed_6',
+            date: minsAgo(680),
+            sourceFormat: 'RFC-822 / SMTP',
+            provider: 'Zoho Mail',
+            fromRaw: '"RankBoost Digital Agency" <growth-4821@seo-leads-pro.work>',
+            replyTo: 'sales@seo-leads-pro.work',
+            returnPath: 'mailer@seo-leads-pro.work',
+            to: 'alex.morgan@company.org',
+            subject: 'Rank #1 on Google — 100% FR3E trial today! Save 90%!!',
+            spf: 'softfail', dkim: 'none', dmarc: 'none',
+            attachments: [],
+            body: `Hi Business Owner,\n\nWant guaranteed traffic and Rank #1 on Google overnight? Our SEO services deliver 100% fr3e leads with no obligation!\n\nCl1ck here now to claim your special promotion before this last chance discount code expires:\nhttp://bit.ly/seo90deal\nhttp://seo-leads-pro.work/a\nhttp://seo-leads-pro.work/b\nhttp://seo-leads-pro.work/c\nhttp://seo-leads-pro.work/d`
+          },
+          {
+            id: 'seed_7',
+            date: minsAgo(32),
+            sourceFormat: 'Gmail Original (.eml)',
+            provider: 'Gmail',
+            fromRaw: '"GitHub Notifications" <notifications@github.com>',
+            replyTo: 'noreply@github.com',
+            returnPath: 'noreply@github.com',
+            to: 'alex.morgan@company.org',
+            subject: '[mailguard/core] Pull Request #142: Improve RFC-822 header folding parser',
+            spf: 'pass', dkim: 'pass', dmarc: 'pass',
+            attachments: [],
+            body: `Hi Alex,\n\nPriya reviewed your pull request #142 and approved the changes to the MIME header decoder.\n\nComments:\n- Unit tests pass on Node 22 and Python 3.12.\n- Ready to merge into main before Friday's sprint release.\n\nView pull request: https://github.com/mailguard/core/pull/142\n\nThanks,\nGitHub`
+          },
+          {
+            id: 'seed_8',
+            date: minsAgo(95),
+            sourceFormat: 'MIME / Exchange',
+            provider: 'Outlook / 365',
+            fromRaw: '"Stripe Billing" <receipts@stripe.com>',
+            replyTo: 'support@stripe.com',
+            returnPath: 'bounce@stripe.com',
+            to: 'alex.morgan@company.org',
+            subject: 'Your monthly payout summary — December 2026',
+            spf: 'pass', dkim: 'pass', dmarc: 'pass',
+            attachments: ['payout_summary_dec2026.pdf'],
+            body: `Hello,\n\nYour weekly Stripe payout of $4,280.50 has been initiated to your linked checking account ending in 4419.\n\nSummary:\n- Transactions settled: 64\n- Net volume: $4,280.50\n- Expected arrival: 2 business days\n\nYou can view the full transaction report in your dashboard:\nhttps://dashboard.stripe.com/payouts\n\nBest regards,\nStripe`
+          },
+          {
+            id: 'seed_9',
+            date: minsAgo(190),
+            sourceFormat: 'RFC-822 (.eml)',
+            provider: 'Proton Mail',
+            fromRaw: '"Elena Rostova" <elena.rostova@company.org>',
+            replyTo: 'elena.rostova@company.org',
+            returnPath: 'elena.rostova@company.org',
+            to: 'team@company.org',
+            subject: 'Q1 Product Roadmap & Design Review Agenda (Thursday 10:30 AM)',
+            spf: 'pass', dkim: 'pass', dmarc: 'pass',
+            attachments: ['Q1_Roadmap_Notes.pdf'],
+            body: `Hi team,\n\nSharing the meeting agenda ahead of Thursday's discussion:\n\n1. Review December release feedback and metrics\n2. Walk through updated design slides for the onboarding flow\n3. Finalize Q1 sprint priorities and engineering estimates\n\nLet me know if you have any questions or topics to add before tomorrow afternoon.\n\nBest,\nElena`
+          },
+          {
+            id: 'seed_10',
+            date: minsAgo(340),
+            sourceFormat: 'Gmail Original (.eml)',
+            provider: 'Gmail',
+            fromRaw: '"Amazon Web Services" <no-reply-aws@aws.amazon.com>',
+            replyTo: 'no-reply-aws@aws.amazon.com',
+            returnPath: 'no-reply-aws@aws.amazon.com',
+            to: 'alex.morgan@company.org',
+            subject: 'AWS Monthly Billing Statement Ready — Account #3920-1182',
+            spf: 'pass', dkim: 'pass', dmarc: 'pass',
+            attachments: [],
+            body: `Hello,\n\nYour monthly AWS usage statement is now available for review. Total estimated charges for the billing cycle are $142.18.\n\nView statement details in the Billing Console:\nhttps://console.aws.amazon.com/billing/\n\nThank you for building with Amazon Web Services.`
+          },
+          {
+            id: 'seed_11',
+            date: minsAgo(520),
+            sourceFormat: 'RFC-822 (.eml)',
+            provider: 'Apple Mail',
+            fromRaw: '"AirLine Confirmations" <itinerary@delta.com>',
+            replyTo: 'support@delta.com',
+            returnPath: 'itinerary@delta.com',
+            to: 'alex.morgan@company.org',
+            subject: 'Flight Itinerary Confirmation — Booking #DL8821K (SFO → BLR)',
+            spf: 'pass', dkim: 'pass', dmarc: 'pass',
+            attachments: ['itinerary_DL8821K.pdf'],
+            body: `Hello Alex,\n\nYour flight reservation is confirmed. Please find your itinerary details below:\n\nBooking Reference: DL8821K\nDeparture: Jan 14, 2027 · 08:40 PM · Gate G4\nArrival: Jan 16, 2027 · 04:15 AM\n\nManage your booking at https://www.delta.com/mytrips\n\nHave a pleasant trip!`
+          },
+          {
+            id: 'seed_12',
+            date: minsAgo(75),
+            sourceFormat: 'RFC-822 (.eml)',
+            provider: 'Thunderbird',
+            fromRaw: '"TechDeals Weekly" <promo@gadgetflash-sales.net>',
+            replyTo: 'offers@gadgetflash-sales.net',
+            returnPath: 'promo@gadgetflash-sales.net',
+            to: 'alex.morgan@company.org',
+            subject: 'Flash Sale: Exclusive deal on noise-canceling headphones (last chance!)',
+            spf: 'softfail', dkim: 'pass', dmarc: 'none',
+            attachments: [],
+            body: `Hi there,\n\nThis is your last chance to unlock our limited time offer on studio headphones and USB-C hubs. Use your exclusive deal link before the discount code expires tonight:\n\nhttp://bit.ly/techflash-dec\n\nShop now and enjoy free shipping on orders over $50.`
+          },
+          {
+            id: 'seed_13',
+            date: minsAgo(220),
+            sourceFormat: 'Plain Text',
+            provider: 'Generic IMAP',
+            fromRaw: '"HR Recruiting Partner" <talent.scout99@gmail.com>',
+            replyTo: 'hiring@quickcareer-portal.info',
+            returnPath: 'talent.scout99@gmail.com',
+            to: 'alex.morgan@company.org',
+            subject: 'Urgent remote role offer — flexible hours, instant interview',
+            spf: 'unknown', dkim: 'unknown', dmarc: 'unknown',
+            attachments: [],
+            body: `Hello,\n\nWe reviewed your profile and are offering an urgent remote coordinator position paying $950/week with flexible hours.\n\nReply immediately or fill out our quick onboarding form:\nhttp://tinyurl.com/remote-intake-26\n\nAct now as only 2 slots remain for this week.`
+          },
+          {
+            id: 'seed_14',
+            date: minsAgo(480),
+            sourceFormat: 'MIME / Exchange',
+            provider: 'Outlook / 365',
+            fromRaw: '"Vendor Accounting" <billing@meridian-supply.co>',
+            replyTo: 'billing@meridian-supply.co',
+            returnPath: 'mail@sendgrid-relay.net',
+            to: 'alex.morgan@company.org',
+            subject: 'Reminder: Attached invoice #INV-9024 for office supplies',
+            spf: 'softfail', dkim: 'unknown', dmarc: 'none',
+            attachments: ['INV-9024_details.zip'],
+            body: `Hello Accounts Payable,\n\nPlease review the attached invoice #INV-9024 for Q4 supplies. Let us know if you need a revised copy before Friday.\n\nThank you,\nVendor Accounting`
+          }
+        ];
+
+        return rawSeeds.map(s => {
+          const fromParts = extractEmailParts(s.fromRaw);
+          const replyToParts = s.replyTo ? extractEmailParts(s.replyTo) : null;
+          const returnParts = s.returnPath ? extractEmailParts(s.returnPath) : null;
+          return {
+            id: s.id,
+            date: s.date,
+            sourceFormat: s.sourceFormat,
+            provider: s.provider,
+            fromRaw: s.fromRaw,
+            fromName: fromParts.name,
+            fromEmail: fromParts.email,
+            fromDomain: fromParts.domain,
+            replyTo: replyToParts ? replyToParts.email : '',
+            replyToDomain: replyToParts ? replyToParts.domain : '',
+            returnPath: returnParts ? returnParts.email : '',
+            returnPathDomain: returnParts ? returnParts.domain : '',
+            to: s.to,
+            subject: s.subject,
+            spf: s.spf,
+            dkim: s.dkim,
+            dmarc: s.dmarc,
+            attachments: s.attachments,
+            urls: extractUrlsFromText(s.body),
+            hasHtml: false,
+            body: s.body,
+            rawHeaders: [
+              `From: ${s.fromRaw}`,
+              s.replyTo ? `Reply-To: <${s.replyTo}>` : null,
+              s.returnPath ? `Return-Path: <${s.returnPath}>` : null,
+              `To: <${s.to}>`,
+              `Subject: ${s.subject}`,
+              `Date: ${new Date(s.date).toUTCString()}`,
+              `Authentication-Results: spf=${s.spf}; dkim=${s.dkim}; dmarc=${s.dmarc}`,
+              `X-Source-Provider: ${s.provider}`
+            ].filter(Boolean).join('\n'),
+            userOverride: null
+          };
+        });
+      }
+
+      const SCAN_PRESETS = [
+        {
+          id: 'p_gmail_phish',
+          label: 'Gmail Phishing',
+          badge: 'spam',
+          raw: `From: "Apple Support" <verify-id4821@apple-billing-alert.top>\nReply-To: support@unlock-case.xyz\nReturn-Path: <bounce@mailer-39.top>\nTo: user@gmail.com\nSubject: Security Alert: Your Apple ID is locked permanently\nAuthentication-Results: mx.google.com; spf=fail; dkim=fail; dmarc=fail\nX-Google-SMTP-Source: demo-source\n\nDear Customer,\n\nWe noticed an unauthorized login attempt. Your Apple ID will be locked permanently unless you verify your account within 24 hours.\n\nUpdate your billing details immediately: https://app1e-verify-secure.top/login\n\nApple Security`
+        },
+        {
+          id: 'p_outlook_malware',
+          label: 'Outlook Macro Scam',
+          badge: 'spam',
+          raw: `From: "DocuSign Billing" <notify@invoice-remittance.click>\nTo: finance@company.com\nSubject: Urgent Invoice #88412 — Open the attached file\nAuthentication-Results: protection.outlook.com; spf=fail; dkim=none; dmarc=fail\nX-MS-Exchange-Organization-SCL: 6\nContent-Disposition: attachment; filename="Remittance_88412.xlsm"\n\nPlease enable macros and open the attached invoice immediately to prevent overdue payment suspension.\n\nhttp://203.0.113.45/invoice/download`
+        },
+        {
+          id: 'p_yahoo_lottery',
+          label: 'Yahoo Lottery',
+          badge: 'spam',
+          raw: `From: "EU Sweepstakes Office" <winner@euro-jackpot-claims.win>\nReply-To: cashdesk99@gmail.com\nTo: lucky@yahoo.com\nSubject: CONGRATULATIONS YOU WON $1,500,000 USD!!\nX-YMail-OSG: demo\nAuthentication-Results: spf=fail; dkim=fail\n\nYou have been selected as a lucky winner of our charity lottery winner jackpot!\nClaim your prize of $1,500,000 million dollars right away. Send bank transfer details within 24 hours.\n\nhttp://tinyurl.com/claim-jackpot-now`
+        },
+        {
+          id: 'p_clean_work',
+          label: 'Clean Receipt',
+          badge: 'safe',
+          raw: `From: "GitHub Billing" <billing@github.com>\nTo: dev@company.org\nSubject: Your GitHub Team monthly receipt\nAuthentication-Results: mx.google.com; spf=pass; dkim=pass; dmarc=pass\n\nHi team,\n\nThanks for using GitHub. Your monthly receipt for December 2026 ($16.00) is attached to your account summary.\n\nReview invoice details at https://github.com/settings/billing\n\nBest regards,\nGitHub`
+        },
+        {
+          id: 'p_borderline',
+          label: 'Borderline Promo',
+          badge: 'suspicious',
+          raw: `From: "CloudBooks Deals" <hello@cloudbooks-promo.net>\nTo: reader@example.com\nSubject: Limited time offer: 40% off engineering books this week\nAuthentication-Results: spf=softfail; dkim=pass; dmarc=none\n\nHi reader,\n\nGrab our exclusive deal before the discount code expires tonight. Browse titles here:\nhttp://bit.ly/cbooks-sale\n\nThanks!`
+        }
+      ];
+
+      // =========================================================================
+      // 6. STATE & PERSISTENCE
+      // =========================================================================
+      function defaultState() {
+        return {
+          activeView: 'spam', // starts directly on isolated Spam Quarantine so requirement #3 shines immediately
+          selectedEmailId: null,
+          detailTab: 'overview', // 'overview' | 'trace'
+          selectedIds: [],
+          searchQuery: '',
+          categoryFilter: 'all',
+          providerFilter: 'all',
+          sortBy: 'newest',
+          defangLinks: true,
+          autoQuarantine: true,
+          settings: {
+            spamThreshold: 60,
+            suspiciousThreshold: 32,
+            weights: { header: 30, content: 40, url: 30 }
+          },
+          blocklist: ['bad-phish-example.xyz'],
+          allowlist: ['github.com', 'stripe.com', 'aws.amazon.com'],
+          nbModel: cloneBaseNb(),
+          emails: createSeedEmails(),
+          chatHistory: [
+            {
+              role: 'agent',
+              text: 'Hello! I am MailGuard AI — your universal spam classification agent. I inspect emails across Gmail, Outlook, Apple Mail, Yahoo, Proton, Thunderbird, Zoho, and raw `.eml` text using a 5-stage pipeline and isolate detected spam into **Spam Quarantine**.\n\nAsk me to list quarantined spam, explain why an email was flagged, analyze a pasted message, or manage your blocklist.',
+              time: new Date().toISOString()
+            }
+          ],
+          scanMode: 'raw', // 'structured' | 'raw' | 'upload' | 'batch'
+          lastScanResult: null,
+          lastBatchResults: null
+        };
+      }
+
+      let state = loadState();
+      reclassifyAll();
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return defaultState();
+          const parsed = JSON.parse(saved);
+          const def = defaultState();
+          return {
+            ...def,
+            ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}), weights: { ...def.settings.weights, ...(parsed.settings && parsed.settings.weights || {}) } },
+            nbModel: parsed.nbModel && parsed.nbModel.spam ? parsed.nbModel : def.nbModel,
+            emails: Array.isArray(parsed.emails) && parsed.emails.length ? parsed.emails : def.emails,
+            selectedIds: []
+          };
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          const toSave = {
+            activeView: state.activeView,
+            defangLinks: state.defangLinks,
+            autoQuarantine: state.autoQuarantine,
+            settings: state.settings,
+            blocklist: state.blocklist,
+            allowlist: state.allowlist,
+            nbModel: state.nbModel,
+            emails: state.emails.map(e => {
+              const { analysis, ...rest } = e;
+              return rest;
+            }),
+            chatHistory: state.chatHistory.slice(-30)
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        } catch (e) {
+          // ignore storage quota errors
+        }
+      }
+
+      function reclassifyAll() {
+        for (const email of state.emails) {
+          const analysis = classifyEmail(email, state);
+          if (email.userOverride === 'spam') {
+            analysis.verdict = 'spam';
+            analysis.folder = 'spam';
+            analysis.trace[4] = {
+              stage: 5,
+              title: 'AI Agent Decision',
+              status: 'bad',
+              summary: `User-confirmed SPAM (score ${analysis.score}/100) · Retrained model & moved to Spam Quarantine`
+            };
+          } else if (email.userOverride === 'inbox') {
+            analysis.verdict = 'safe';
+            analysis.folder = 'inbox';
+            analysis.trace[4] = {
+              stage: 5,
+              title: 'AI Agent Decision',
+              status: 'ok',
+              summary: `User-restored SAFE (model retrained) · Delivered to Clean Inbox`
+            };
+          }
+          email.analysis = analysis;
+        }
+      }
+
+      function folderCounts() {
+        const c = { spam: 0, suspicious: 0, inbox: 0, all: state.emails.length };
+        for (const e of state.emails) {
+          if (e.analysis.folder === 'spam') c.spam++;
+          else if (e.analysis.folder === 'suspicious') c.suspicious++;
+          else c.inbox++;
+        }
+        return c;
+      }
+
+      // =========================================================================
+      // 7. ACTIONS & TOASTS
+      // =========================================================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const cls = type === 'spam' ? 'badge-spam' : type === 'safe' ? 'badge-safe' : type === 'warn' ? 'badge-suspicious' : 'badge-primary';
+        el.className = `toast-enter pointer-events-auto rounded-lg px-3.5 py-2.5 text-xs font-medium shadow-md border bg-[var(--card)] border-[var(--border)] flex items-center gap-2`;
+        el.innerHTML = `<span class="${cls} rounded-full w-2 h-2 shrink-0"></span><span class="text-[var(--foreground)]">${escapeHtml(message)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 180ms ease';
+          setTimeout(() => el.remove(), 200);
+        }, 3200);
+      }
+
+      function navigate(view, emailId = null) {
+        state.activeView = view;
+        state.selectedIds = [];
+        if (emailId !== null) {
+          state.selectedEmailId = emailId;
+        } else if (['spam', 'suspicious', 'inbox', 'all'].includes(view)) {
+          const list = getFilteredEmails(view);
+          if (!list.some(e => e.id === state.selectedEmailId)) {
+            state.selectedEmailId = list.length ? list[0].id : null;
+          }
+        }
+        saveState();
+        render();
+        if (emailId && window.innerWidth < 1024) {
+          openMobileDetail(emailId);
+        }
+      }
+
+      function markEmailAs(emailId, target) {
+        const email = state.emails.find(e => e.id === emailId);
+        if (!email) return;
+        if (target === 'spam') {
+          email.userOverride = 'spam';
+          trainNaiveBayes(state.nbModel, email, 'spam');
+          showToast('Moved to Spam Quarantine & retrained AI model', 'spam');
+        } else if (target === 'inbox') {
+          email.userOverride = 'inbox';
+          trainNaiveBayes(state.nbModel, email, 'ham');
+          showToast('Restored to Clean Inbox & retrained AI model', 'safe');
+        } else if (target === 'auto') {
+          email.userOverride = null;
+          showToast('Re-evaluated using live pipeline', 'info');
+        }
+        reclassifyAll();
+        saveState();
+        closeMobileDetail();
+        render();
+      }
+
+      function deleteEmails(ids) {
+        const set = new Set(ids);
+        state.emails = state.emails.filter(e => !set.has(e.id));
+        if (set.has(state.selectedEmailId)) state.selectedEmailId = null;
+        state.selectedIds = [];
+        saveState();
+        closeMobileDetail();
+        showToast(`Deleted ${ids.length} email${ids.length === 1 ? '' : 's'} permanently`, 'warn');
+        render();
+      }
+
+      function emptySpamFolder() {
+        const spamIds = state.emails.filter(e => e.analysis.folder === 'spam').map(e => e.id);
+        if (!spamIds.length) {
+          showToast('Spam Quarantine is already empty', 'info');
+          return;
+        }
+        deleteEmails(spamIds);
+      }
+
+      function blockDomain(domain) {
+        const d = String(domain || '').toLowerCase().trim();
+        if (!d) return;
+        state.allowlist = state.allowlist.filter(x => x !== d);
+        if (!state.blocklist.includes(d)) state.blocklist.push(d);
+        reclassifyAll();
+        saveState();
+        showToast(`Blocked domain "${d}" & quarantined matching mail`, 'spam');
+        render();
+      }
+
+      function allowDomain(domain) {
+        const d = String(domain || '').toLowerCase().trim();
+        if (!d) return;
+        state.blocklist = state.blocklist.filter(x => x !== d);
+        if (!state.allowlist.includes(d)) state.allowlist.push(d);
+        reclassifyAll();
+        saveState();
+        showToast(`Allowlisted "${d}" & re-evaluated mail`, 'safe');
+        render();
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportSpamCsv() {
+        const spam = state.emails.filter(e => e.analysis.folder === 'spam');
+        const rows = [['Date', 'Provider', 'From', 'Subject', 'Score', 'Category', 'SPF', 'DKIM', 'DMARC', 'Signals']];
+        for (const e of spam) {
+          rows.push([
+            e.date,
+            e.provider,
+            e.fromRaw,
+            e.subject,
+            e.analysis.score,
+            e.analysis.category,
+            e.spf, e.dkim, e.dmarc,
+            e.analysis.signals.map(s => s.text).join(' | ')
+          ].map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`));
+        }
+        downloadFile('mailguard_spam_quarantine.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
+        showToast(`Exported ${spam.length} quarantined spam email(s) to CSV`, 'info');
+      }
+
+      function exportJson(onlySpam) {
+        const list = onlySpam ? state.emails.filter(e => e.analysis.folder === 'spam') : state.emails;
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          scope: onlySpam ? 'spam_quarantine' : 'all_mail',
+          count: list.length,
+          emails: list.map(e => ({
+            id: e.id, date: e.date, provider: e.provider, sourceFormat: e.sourceFormat,
+            from: e.fromRaw, replyTo: e.replyTo, subject: e.subject,
+            verdict: e.analysis.verdict, folder: e.analysis.folder,
+            score: e.analysis.score, category: e.analysis.category,
+            signals: e.analysis.signals.map(s => s.text)
+          }))
+        };
+        downloadFile(onlySpam ? 'mailguard_spam_quarantine.json' : 'mailguard_all_mail.json', JSON.stringify(payload, null, 2), 'application/json');
+        showToast(`Exported ${list.length} email(s) to JSON`, 'info');
+      }
+
+      // =========================================================================
+      // 8. FILTERING & HIGHLIGHTING
+      // =========================================================================
+      function getFilteredEmails(folderView) {
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = state.emails.filter(e => {
+          if (folderView === 'spam' && e.analysis.folder !== 'spam') return false;
+          if (folderView === 'suspicious' && e.analysis.folder !== 'suspicious') return false;
+          if (folderView === 'inbox' && e.analysis.folder !== 'inbox') return false;
+          if (state.categoryFilter !== 'all' && e.analysis.category !== state.categoryFilter) return false;
+          if (state.providerFilter !== 'all' && e.provider !== state.providerFilter) return false;
+          if (q) {
+            const hay = [
+              e.fromRaw, e.subject, e.body, e.provider,
+              e.analysis.category, e.analysis.signals.map(s => s.text).join(' ')
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list = [...list];
+        if (state.sortBy === 'score_desc') list.sort((a, b) => b.analysis.score - a.analysis.score);
+        else if (state.sortBy === 'score_asc') list.sort((a, b) => a.analysis.score - b.analysis.score);
+        else if (state.sortBy === 'sender') list.sort((a, b) => a.fromName.localeCompare(b.fromName));
+        else list.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        return list;
+      }
+
+      function renderHighlightedBody(body, analysis, defang) {
+        let html = escapeHtml(body || '');
+        if (defang) {
+          html = html.replace(/https?:\/\/[^\s<>"')\]]+/gi, m => {
+            const clean = m.replace(/&amp;/g, '&');
+            return `<span class="font-mono-num text-xs px-1 py-0.5 rounded badge-neutral" title="Link defanged for safety">${escapeHtml(defangUrl(clean))}</span>`;
+          });
+        }
+        // Apply highlights safely only to text segments outside HTML tags we just inserted
+        const parts = html.split(/(<span[\s\S]*?<\/span>)/g);
+        const flagged = analysis.flaggedPhrases || [];
+        const warned = analysis.warnPhrases || [];
+
+        for (let i = 0; i < parts.length; i++) {
+          if (parts[i].startsWith('<span')) continue;
+          let seg = parts[i];
+          for (const p of flagged) {
+            const ep = escapeHtml(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const sub = seg.split(/(<mark[\s\S]*?<\/mark>)/g);
+            seg = sub.map(s => s.startsWith('<mark') ? s : s.replace(new RegExp(`(${ep})`, 'gi'), '<mark class="spam-hl">$1</mark>')).join('');
+          }
+          for (const p of warned) {
+            if (flagged.some(fp => fp.toLowerCase().includes(p.toLowerCase()))) continue;
+            const ep = escapeHtml(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const sub = seg.split(/(<mark[\s\S]*?<\/mark>)/g);
+            seg = sub.map(s => s.startsWith('<mark') ? s : s.replace(new RegExp(`(${ep})`, 'gi'), '<mark class="warn-hl">$1</mark>')).join('');
+          }
+          parts[i] = seg;
+        }
+        return parts.join('').replace(/\n/g, '<br/>');
+      }
+
+      // =========================================================================
+      // 9. ICON HELPER
+      // =========================================================================
+      const ICONS = {
+        shieldAlert: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+        alertTriangle: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+        inbox: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+        mail: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+        scan: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>',
+        bot: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>',
+        workflow: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="6" height="6" x="3" y="3" rx="1"/><rect width="6" height="6" x="15" y="15" rx="1"/><path d="M9 6h6a2 2 0 0 1 2 2v7"/><path d="M6 9v6a2 2 0 0 0 2 2h7"/></svg>',
+        settings: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+        download: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+        check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+        arrowLeft: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+        paperclip: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+        link: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
+      };
+
+      // =========================================================================
+      // 10. RENDER NAVIGATION & HEADER
+      // =========================================================================
+      function renderNav() {
+        const counts = folderCounts();
+        const folders = [
+          { id: 'spam', label: 'Spam Quarantine', short: 'Spam', icon: ICONS.shieldAlert, count: counts.spam, badgeClass: 'badge-spam', isSpam: true },
+          { id: 'suspicious', label: 'Suspicious Review', short: 'Review', icon: ICONS.alertTriangle, count: counts.suspicious, badgeClass: 'badge-suspicious' },
+          { id: 'inbox', label: 'Clean Inbox', short: 'Inbox', icon: ICONS.inbox, count: counts.inbox, badgeClass: 'badge-safe' },
+          { id: 'all', label: 'All Mail', short: 'All', icon: ICONS.mail, count: counts.all, badgeClass: 'badge-neutral' }
+        ];
+        const tools = [
+          { id: 'scan', label: 'Scan Email', short: 'Scan', icon: ICONS.scan },
+          { id: 'agent', label: 'AI Agent Chat', short: 'Agent', icon: ICONS.bot },
+          { id: 'pipeline', label: 'How It Works', short: 'Pipeline', icon: ICONS.workflow },
+          { id: 'settings', label: 'Settings', short: 'Settings', icon: ICONS.settings }
+        ];
+
+        const sf = document.getElementById('sidebar-folders');
+        if (sf) {
+          sf.innerHTML = folders.map(f => {
+            const active = state.activeView === f.id;
+            const activeCls = active ? (f.isSpam ? 'active-spam' : 'active') : 'text-[var(--foreground)]';
+            return `<button data-nav="${f.id}" class="nav-item ${activeCls} w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs cursor-pointer">
+              <span class="flex items-center gap-2.5 min-w-0">${f.icon}<span class="truncate">${f.label}</span></span>
+              <span class="${f.badgeClass} font-mono-num rounded-full px-1.5 py-0.5 text-xs font-semibold min-w-[22px] text-center">${f.count}</span>
+            </button>`;
+          }).join('');
+        }
+
+        const st = document.getElementById('sidebar-tools');
+        if (st) {
+          st.innerHTML = tools.map(t => {
+            const active = state.activeView === t.id;
+            return `<button data-nav="${t.id}" class="nav-item ${active ? 'active' : 'text-[var(--foreground)]'} w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs cursor-pointer">
+              ${t.icon}<span class="truncate">${t.label}</span>
+            </button>`;
+          }).join('');
+        }
+
+        const mn = document.getElementById('mobile-nav');
+        if (mn) {
+          const allNav = [...folders, ...tools];
+          mn.innerHTML = allNav.map(item => {
+            const active = state.activeView === item.id;
+            const cls = active
+              ? (item.isSpam ? 'badge-spam font-semibold' : 'badge-primary font-semibold')
+              : 'text-[var(--muted-foreground)] border border-transparent hover:text-[var(--foreground)]';
+            const cnt = typeof item.count === 'number' ? `<span class="font-mono-num opacity-85">(${item.count})</span>` : '';
+            return `<button data-nav="${item.id}" class="${cls} rounded-md px-2.5 py-1 text-xs flex items-center gap-1 shrink-0 cursor-pointer">${item.short} ${cnt}</button>`;
+          }).join('');
+        }
+
+        const th = document.getElementById('sidebar-threshold');
+        if (th) th.textContent = `${state.settings.spamThreshold}/100`;
+        const up = document.getElementById('sidebar-updates');
+        if (up) up.textContent = `${state.nbModel.userUpdates || 0}`;
+      }
+
+      function renderHeader() {
+        const counts = folderCounts();
+        const titles = {
+          spam: ['Spam Quarantine', `${counts.spam} isolated spam & phishing email${counts.spam === 1 ? '' : 's'} separated from your clean inbox`],
+          suspicious: ['Suspicious Review', `${counts.suspicious} borderline message${counts.suspicious === 1 ? '' : 's'} awaiting human verification`],
+          inbox: ['Clean Inbox', `${counts.inbox} verified legitimate email${counts.inbox === 1 ? '' : 's'} cleared by all 5 stages`],
+          all: ['All Mail', `Unified audit log of all ${counts.all} analyzed messages across providers`],
+          scan: ['Universal Email Scanner', 'Inspect any email from Gmail, Outlook, Apple Mail, Yahoo, Proton, Thunderbird, or raw .eml text'],
+          agent: ['AI Agent Assistant', 'Query quarantined spam, inspect verdicts, analyze messages, and manage rules conversationally'],
+          pipeline: ['How It Works — Common Spam Pipeline', 'Standard 5-stage spam identification process, universal normalization, and live Naive Bayes weights'],
+          settings: ['Detection Settings & Rules', 'Calibrate thresholds, stage weights, domain allowlist/blocklist, and data exports']
+        };
+        const [title, sub] = titles[state.activeView] || titles.spam;
+        document.getElementById('view-title').textContent = title;
+        document.getElementById('view-subtitle').textContent = sub;
+
+        const actions = document.getElementById('header-actions');
+        if (state.activeView === 'spam') {
+          actions.innerHTML = `
+            <button id="hdr-export-csv" class="btn-secondary rounded-lg px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5 cursor-pointer">${ICONS.download}<span class="hidden sm:inline">Export CSV</span></button>
+            <button id="hdr-empty-spam" class="btn-danger rounded-lg px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5 cursor-pointer">${ICONS.trash}<span>Empty Spam</span></button>
+          `;
+        } else if (['suspicious', 'inbox', 'all'].includes(state.activeView)) {
+          actions.innerHTML = `
+            <button data-nav="spam" class="btn-danger rounded-lg px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5 cursor-pointer">${ICONS.shieldAlert}<span>View Spam (${counts.spam})</span></button>
+          `;
+        } else {
+          actions.innerHTML = `
+            <button data-nav="spam" class="btn-secondary rounded-lg px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5 cursor-pointer">${ICONS.shieldAlert}<span>Spam (${counts.spam})</span></button>
+          `;
+        }
+      }
+
+      // =========================================================================
+      // 11. RENDER MAILBOX VIEW (Master-Detail + Isolated Spam Quarantine)
+      // =========================================================================
+      function renderMailboxView() {
+        const ws = document.getElementById('workspace');
+        const folder = state.activeView;
+        const list = getFilteredEmails(folder);
+        const allProviders = Array.from(new Set(state.emails.map(e => e.provider))).sort();
+        const allCategories = ['Phishing', 'Financial Scam', 'Lottery/Prize', 'Malware/Attachment', 'Bulk Promo', 'Legitimate'];
+
+        if (state.selectedEmailId && !list.some(e => e.id === state.selectedEmailId)) {
+          state.selectedEmailId = list.length ? list[0].id : null;
+        }
+        const selectedEmail = list.find(e => e.id === state.selectedEmailId) || null;
+
+        let bannerHtml = '';
+        if (folder === 'spam') {
+          bannerHtml = `
+            <div class="surface-spam-banner rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span style="color: var(--error);" class="shrink-0">${ICONS.shieldAlert}</span>
+                <span class="text-[var(--foreground)]"><strong>Isolated Quarantine:</strong> Only spam detected by the AI agent appears here. External links are defanged (<code class="font-mono-num">hxxps://</code>) to keep you safe.</span>
+              </div>
+              <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] shrink-0 cursor-pointer select-none">
+                <input type="checkbox" id="toggle-defang" ${state.defangLinks ? 'checked' : ''} class="accent-[var(--primary)]" />
+                <span>Defang links</span>
+              </label>
+            </div>`;
+        } else if (folder === 'suspicious') {
+          bannerHtml = `
+            <div class="surface-warn-banner rounded-lg px-3.5 py-2 text-xs flex items-center gap-2">
+              <span style="color: var(--warning);" class="shrink-0">${ICONS.alertTriangle}</span>
+              <span>Messages scoring between <strong class="font-mono-num">${state.settings.suspiciousThreshold}</strong> and <strong class="font-mono-num">${state.settings.spamThreshold - 1}</strong> are held here. Confirm as Spam or restore to Clean Inbox to retrain the agent.</span>
+            </div>`;
+        }
+
+        const bulkBar = state.selectedIds.length ? `
+          <div class="surface-primary-banner rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-medium">${state.selectedIds.length} selected</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="bulk-to-inbox" class="btn-success rounded px-2 py-1 text-xs font-medium cursor-pointer">Not Spam → Inbox</button>
+              <button id="bulk-to-spam" class="btn-danger rounded px-2 py-1 text-xs font-medium cursor-pointer">Move to Spam</button>
+              <button id="bulk-delete" class="btn-secondary rounded px-2 py-1 text-xs font-medium cursor-pointer">Delete</button>
+              <button id="bulk-clear" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-1 text-xs cursor-pointer">Clear</button>
+            </div>
+          </div>` : '';
+
+        const listHtml = list.length === 0 ? `
+          <div class="flex flex-col items-center justify-center py-14 px-4 text-center">
+            <div class="w-11 h-11 rounded-full flex items-center justify-center mb-3 badge-neutral">${folder === 'spam' ? ICONS.check : ICONS.inbox}</div>
+            <div class="text-sm font-semibold mb-1">${folder === 'spam' ? 'No quarantined spam matching filters' : 'No emails found'}</div>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-xs mb-4">Scan a new email or clear your search/filter criteria to see messages.</p>
+            <button data-nav="scan" class="btn-primary rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer">Scan an Email</button>
+          </div>
+        ` : list.map(e => {
+          const a = e.analysis;
+          const isSel = selectedEmail && selectedEmail.id === e.id;
+          const isChecked = state.selectedIds.includes(e.id);
+          const scoreCls = a.verdict === 'spam' ? 'badge-spam' : a.verdict === 'suspicious' ? 'badge-suspicious' : 'badge-safe';
+          const barColor = a.verdict === 'spam' ? 'var(--error)' : a.verdict === 'suspicious' ? 'var(--warning)' : 'var(--success)';
+          return `
+            <div class="email-row ${isSel ? 'selected' : ''} border-b border-[var(--border)] px-3.5 py-3 flex items-start gap-2.5 cursor-pointer" data-email-id="${e.id}">
+              <input type="checkbox" data-check-id="${e.id}" ${isChecked ? 'checked' : ''} class="mt-1 shrink-0 accent-[var(--primary)] cursor-pointer" aria-label="Select email" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2 mb-0.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-semibold text-xs sm:text-sm truncate text-[var(--foreground)]">${escapeHtml(e.fromName)}</span>
+                    ${a.spoofedBrand ? `<span class="badge-spam rounded px-1 py-0 text-xs shrink-0" title="Display name spoofs ${escapeHtml(a.spoofedBrand)}">Spoof</span>` : ''}
+                  </div>
+                  <span class="text-xs text-[var(--muted-foreground)] shrink-0 font-mono-num">${formatTime(e.date)}</span>
+                </div>
+                <div class="text-xs sm:text-sm font-medium truncate mb-1 text-[var(--foreground)]">${escapeHtml(e.subject)}</div>
+                <div class="text-xs text-[var(--muted-foreground)] truncate mb-2">${escapeHtml(e.body.replace(/\s+/g, ' ').slice(0, 120))}</div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="${scoreCls} rounded px-1.5 py-0.5 text-xs font-semibold font-mono-num">${a.score}/100</span>
+                    <span class="badge-neutral rounded px-1.5 py-0.5 text-xs">${escapeHtml(a.category)}</span>
+                    <span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(e.provider)}</span>
+                    ${e.attachments.length ? `<span class="text-xs text-[var(--muted-foreground)] flex items-center gap-0.5">${ICONS.paperclip}${e.attachments.length}</span>` : ''}
+                  </div>
+                  <div class="w-14 h-1.5 rounded-full overflow-hidden shrink-0" style="background: color-mix(in srgb, var(--foreground) 10%, transparent);">
+                    <div class="h-full rounded-full" style="width:${a.score}%; background:${barColor};"></div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        ws.innerHTML = `
+          <div class="flex-1 min-h-0 flex flex-col lg:flex-row">
+            <!-- Left List Pane -->
+            <section class="flex-1 lg:w-[44%] lg:max-w-[540px] lg:flex-none flex flex-col min-h-0 border-r border-[var(--border)] bg-[var(--background)]">
+              <div class="shrink-0 p-3 space-y-2.5 border-b border-[var(--border)] bg-[var(--card)]">
+                ${bannerHtml}
+                <div class="flex flex-wrap items-center gap-2">
+                  <input id="mail-search" type="search" value="${escapeHtml(state.searchQuery)}" placeholder="Search sender, subject, threat, provider…" class="flex-1 min-w-[160px] rounded-lg px-3 py-1.5 text-xs" />
+                  <select id="filter-category" class="rounded-lg px-2 py-1.5 text-xs cursor-pointer">
+                    <option value="all">All Categories</option>
+                    ${allCategories.map(c => `<option value="${c}" ${state.categoryFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                  <select id="filter-provider" class="rounded-lg px-2 py-1.5 text-xs cursor-pointer hidden sm:block">
+                    <option value="all">All Providers</option>
+                    ${allProviders.map(p => `<option value="${escapeHtml(p)}" ${state.providerFilter === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
+                  </select>
+                  <select id="sort-by" class="rounded-lg px-2 py-1.5 text-xs cursor-pointer">
+                    <option value="newest" ${state.sortBy === 'newest' ? 'selected' : ''}>Newest</option>
+                    <option value="score_desc" ${state.sortBy === 'score_desc' ? 'selected' : ''}>Highest Risk</option>
+                    <option value="score_asc" ${state.sortBy === 'score_asc' ? 'selected' : ''}>Lowest Risk</option>
+                    <option value="sender" ${state.sortBy === 'sender' ? 'selected' : ''}>Sender A–Z</option>
+                  </select>
+                </div>
+                ${bulkBar}
+              </div>
+              <div class="flex-1 overflow-y-auto min-h-0" id="email-list-scroll">${listHtml}</div>
+            </section>
+
+            <!-- Right Detail Inspector (Desktop) -->
+            <section class="hidden lg:flex flex-1 flex-col min-h-0 min-w-0 bg-[var(--card)]" id="desktop-detail-pane">
+              ${selectedEmail ? renderEmailDetailHtml(selectedEmail, false) : `
+                <div class="flex-1 flex flex-col items-center justify-center text-center p-6 text-[var(--muted-foreground)]">
+                  <div class="mb-2">${ICONS.mail}</div>
+                  <p class="text-sm font-medium text-[var(--foreground)]">Select an email to inspect</p>
+                  <p class="text-xs max-w-xs mt-1">View highlighted spam triggers, defanged links, SPF/DKIM/DMARC auth headers, and the full 5-stage AI Agent trace.</p>
+                </div>`}
+            </section>
+          </div>
+        `;
+      }
+
+      function renderEmailDetailHtml(email, isMobile) {
+        const a = email.analysis;
+        const verdictBadge =
+          a.verdict === 'spam' ? `<span class="badge-spam rounded-md px-2 py-0.5 text-xs font-semibold">SPAM QUARANTINE</span>` :
+          a.verdict === 'suspicious' ? `<span class="badge-suspicious rounded-md px-2 py-0.5 text-xs font-semibold">SUSPICIOUS</span>` :
+          `<span class="badge-safe rounded-md px-2 py-0.5 text-xs font-semibold">SAFE / HAM</span>`;
+
+        const authBadge = (label, val) => {
+          const cls = val === 'pass' ? 'badge-safe' : (val === 'fail' ? 'badge-spam' : val === 'softfail' ? 'badge-suspicious' : 'badge-neutral');
+          return `<span class="${cls} rounded px-2 py-0.5 text-xs font-mono-num uppercase">${label}: ${escapeHtml(val)}</span>`;
+        };
+
+        const barColor = a.verdict === 'spam' ? 'var(--error)' : a.verdict === 'suspicious' ? 'var(--warning)' : 'var(--success)';
+        const tab = state.detailTab;
+
+        const overviewContent = `
+          <div class="space-y-4">
+            <!-- Header Metadata Card -->
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-2.5 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div><span class="text-[var(--muted-foreground)]">From:</span> <span class="font-medium break-all">${escapeHtml(email.fromRaw)}</span></div>
+                <div><span class="text-[var(--muted-foreground)]">Source:</span> <span class="font-medium">${escapeHtml(email.provider)}</span> <span class="text-[var(--muted-foreground)]">(${escapeHtml(email.sourceFormat)})</span></div>
+                ${email.replyTo ? `<div><span class="text-[var(--muted-foreground)]">Reply-To:</span> <span class="font-mono-num break-all ${email.replyToDomain && email.replyToDomain !== email.fromDomain ? 'text-[var(--error)] font-semibold' : ''}">${escapeHtml(email.replyTo)}</span></div>` : ''}
+                <div><span class="text-[var(--muted-foreground)]">Received:</span> <span class="font-mono-num">${new Date(email.date).toLocaleString()}</span></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border)]">
+                ${authBadge('SPF', email.spf)}
+                ${authBadge('DKIM', email.dkim)}
+                ${authBadge('DMARC', email.dmarc)}
+                ${a.isAllowlisted ? `<span class="badge-safe rounded px-2 py-0.5 text-xs font-medium">Allowlisted</span>` : ''}
+                ${a.isBlocklisted ? `<span class="badge-spam rounded px-2 py-0.5 text-xs font-medium">Blocklisted</span>` : ''}
+              </div>
+            </div>
+
+            <!-- Score Summary Strip -->
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3.5 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <svg width="56" height="56" viewBox="0 0 56 56" class="shrink-0" aria-label="Spam risk score ${a.score} out of 100">
+                  <circle cx="28" cy="28" r="23" fill="none" stroke="var(--border)" stroke-width="5"/>
+                  <circle cx="28" cy="28" r="23" fill="none" stroke="${barColor}" stroke-width="5"
+                    stroke-dasharray="${(2 * Math.PI * 23).toFixed(1)}"
+                    stroke-dashoffset="${(2 * Math.PI * 23 * (1 - a.score / 100)).toFixed(1)}"
+                    stroke-linecap="round" transform="rotate(-90 28 28)"/>
+                  <text x="28" y="32" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700" font-family="ui-monospace, monospace">${a.score}</text>
+                </svg>
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    ${verdictBadge}
+                    <span class="badge-neutral rounded px-1.5 py-0.5 text-xs">${escapeHtml(a.category)}</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)]">AI Agent confidence: <strong class="font-mono-num text-[var(--foreground)]">${a.confidence}%</strong> · Naive Bayes prob: <strong class="font-mono-num text-[var(--foreground)]">${a.nbProbability}%</strong></div>
+                </div>
+              </div>
+              <button data-switch-detail-tab="trace" class="btn-secondary rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer">Inspect 5-Stage Trace →</button>
+            </div>
+
+            <!-- Key Signals -->
+            ${a.signals.length ? `
+              <div class="space-y-1.5">
+                <div class="text-xs font-semibold text-[var(--foreground)]">Detected Risk Signals (${a.signals.length})</div>
+                <div class="space-y-1">
+                  ${a.signals.slice(0, 6).map(s => {
+                    const cls = s.severity === 'high' ? 'badge-spam' : s.severity === 'medium' ? 'badge-suspicious' : 'badge-neutral';
+                    return `<div class="flex items-start gap-2 text-xs py-1 px-2.5 rounded-md border border-[var(--border)] bg-[var(--content)]">
+                      <span class="${cls} rounded px-1.5 py-0 text-xs font-semibold uppercase shrink-0 mt-0.5">${s.severity}</span>
+                      <span class="text-[var(--foreground)]">${escapeHtml(s.text)}</span>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>` : ''}
+
+            <!-- Attachments -->
+            ${email.attachments.length ? `
+              <div class="space-y-1.5">
+                <div class="text-xs font-semibold text-[var(--foreground)]">Attachments (${email.attachments.length})</div>
+                <div class="flex flex-wrap gap-2">
+                  ${email.attachments.map(fn => {
+                    const risky = /\.(exe|scr|bat|cmd|js|vbs|xlsm|docm|iso|jar|ps1)$/i.test(fn);
+                    return `<span class="${risky ? 'badge-spam' : 'badge-neutral'} rounded-md px-2.5 py-1 text-xs font-mono-num flex items-center gap-1.5">${ICONS.paperclip}${escapeHtml(fn)}${risky ? ' (Blocked)' : ''}</span>`;
+                  }).join('')}
+                </div>
+              </div>` : ''}
+
+            <!-- URLs -->
+            ${a.urls.length ? `
+              <div class="space-y-1.5">
+                <div class="text-xs font-semibold text-[var(--foreground)]">Extracted Links (${a.urls.length})</div>
+                <div class="space-y-1">
+                  ${a.urls.map(u => {
+                    const risky = u.isIp || u.lookalikeBrand || u.labelMismatch || u.isSuspiciousTld || u.hasAt;
+                    const cls = risky ? 'badge-spam' : u.isShortener ? 'badge-suspicious' : 'badge-neutral';
+                    const display = state.defangLinks ? defangUrl(u.href) : u.href;
+                    return `<div class="flex items-center justify-between gap-2 text-xs rounded-md border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5">
+                      <span class="font-mono-num break-all flex items-center gap-1.5 min-w-0">${ICONS.link}${escapeHtml(display)}</span>
+                      <span class="${cls} rounded px-1.5 py-0.5 text-xs shrink-0">${u.lookalikeBrand ? 'Lookalike' : u.isIp ? 'Raw IP' : u.labelMismatch ? 'Mismatch' : u.isShortener ? 'Shortener' : u.isSuspiciousTld ? 'Risky TLD' : 'Clean'}</span>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>` : ''}
+
+            <!-- Message Body -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[var(--foreground)]">Message Body ${state.defangLinks ? '<span class="text-[var(--muted-foreground)] font-normal">(Safe Mode)</span>' : ''}</span>
+                ${a.flaggedPhrases.length ? `<span class="text-xs text-[var(--muted-foreground)]">Highlighted: <mark class="spam-hl">threat phrase</mark> <mark class="warn-hl">urgency cue</mark></span>` : ''}
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-4 text-xs sm:text-sm leading-relaxed break-words">
+                ${renderHighlightedBody(email.body, a, state.defangLinks)}
+              </div>
+            </div>
+          </div>
+        `;
+
+        const b = a.breakdown;
+        const traceContent = `
+          <div class="space-y-5">
+            <!-- 5-Stage Pipeline Checklist -->
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-[var(--foreground)]">5-Stage Classification Trace</div>
+              <div class="space-y-2">
+                ${a.trace.map(st => {
+                  const stCls = st.status === 'bad' ? 'badge-spam' : st.status === 'warn' ? 'badge-suspicious' : 'badge-safe';
+                  const stLabel = st.status === 'bad' ? 'Alert' : st.status === 'warn' ? 'Caution' : 'Pass';
+                  return `<div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 flex items-start gap-3">
+                    <div class="w-6 h-6 rounded-full ${stCls} font-mono-num text-xs font-bold flex items-center justify-center shrink-0">${st.stage}</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-[var(--foreground)]">${escapeHtml(st.title)}</span>
+                        <span class="${stCls} rounded px-1.5 py-0 text-xs font-medium">${stLabel}</span>
+                      </div>
+                      <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(st.summary)}</p>
+                    </div>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Score Breakdown Bars -->
+            <div class="space-y-2.5">
+              <div class="text-xs font-semibold text-[var(--foreground)]">Weighted Risk Factor Breakdown</div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-3 text-xs">
+                ${[
+                  { label: 'Header & Sender Auth', val: b.header, max: b.headerMax, color: 'var(--chart-1)' },
+                  { label: 'Content & NLP (Naive Bayes)', val: b.content, max: b.contentMax, color: 'var(--error)' },
+                  { label: 'URL & Attachment Risk', val: b.url, max: b.urlMax, color: 'var(--warning)' }
+                ].map(row => {
+                  const pct = Math.min(100, Math.round((row.val / row.max) * 100));
+                  return `<div>
+                    <div class="flex justify-between mb-1">
+                      <span class="font-medium">${row.label}</span>
+                      <span class="font-mono-num text-[var(--muted-foreground)]">${row.val} / ${row.max} pts</span>
+                    </div>
+                    <div class="h-2 rounded-full overflow-hidden" style="background: color-mix(in srgb, var(--foreground) 10%, transparent);">
+                      <div class="h-full rounded-full" style="width:${pct}%; background:${row.color};"></div>
+                    </div>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Naive Bayes Token Weights -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[var(--foreground)]">Top Naive Bayes Token Contributions</span>
+                <span class="font-mono-num text-[var(--muted-foreground)]">Log-odds: ${a.nbLogOdds >= 0 ? '+' : ''}${a.nbLogOdds}</span>
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+                ${a.topTokens.length ? a.topTokens.map(t => {
+                  const isSpamTok = t.delta > 0;
+                  const pct = Math.min(100, Math.round(Math.abs(t.delta) * 18));
+                  return `<div class="flex items-center gap-2 text-xs">
+                    <span class="w-28 font-mono-num truncate text-[var(--foreground)]">${escapeHtml(t.token)}</span>
+                    <div class="flex-1 h-2 rounded-full overflow-hidden" style="background: color-mix(in srgb, var(--foreground) 8%, transparent);">
+                      <div class="h-full rounded-full" style="width:${pct}%; background:${isSpamTok ? 'var(--error)' : 'var(--success)'};"></div>
+                    </div>
+                    <span class="w-16 text-right font-mono-num ${isSpamTok ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${isSpamTok ? '+' : ''}${t.delta.toFixed(2)}</span>
+                  </div>`;
+                }).join('') : `<div class="text-xs text-[var(--muted-foreground)]">No strongly weighted vocabulary tokens found.</div>`}
+              </div>
+            </div>
+
+            <!-- Raw Headers -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold text-[var(--foreground)]">Normalized Raw Headers</div>
+              <pre class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 text-xs font-mono-num overflow-x-auto text-[var(--code-foreground)] whitespace-pre-wrap">${escapeHtml(email.rawHeaders)}</pre>
+            </div>
+          </div>
+        `;
+
+        return `
+          <div class="flex flex-col h-full min-h-0">
+            <!-- Detail Top Bar -->
+            <div class="shrink-0 px-4 py-3 border-b border-[var(--border)] bg-[var(--card)] space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2 min-w-0">
+                  ${isMobile ? `<button id="mobile-detail-back" class="btn-secondary rounded-md p-1.5 mt-0.5 shrink-0 cursor-pointer" aria-label="Back">${ICONS.arrowLeft}</button>` : ''}
+                  <div class="min-w-0">
+                    <h2 class="text-sm sm:text-base font-semibold leading-snug break-words">${escapeHtml(email.subject)}</h2>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">${escapeHtml(email.fromName)} &lt;${escapeHtml(email.fromEmail || 'unknown')}&gt;</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Actions Row -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${a.folder !== 'inbox' ? `<button data-action-mark="inbox" data-id="${email.id}" class="btn-success rounded-md px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer">${ICONS.check}Not Spam → Inbox</button>` : ''}
+                  ${a.folder !== 'spam' ? `<button data-action-mark="spam" data-id="${email.id}" class="btn-danger rounded-md px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer">${ICONS.shieldAlert}Move to Spam</button>` : ''}
+                  ${email.fromDomain ? (
+                    a.isBlocklisted
+                      ? `<button data-action-allow="${escapeHtml(email.fromDomain)}" class="btn-secondary rounded-md px-2 py-1 text-xs cursor-pointer">Allow Domain</button>`
+                      : `<button data-action-block="${escapeHtml(email.fromDomain)}" class="btn-secondary rounded-md px-2 py-1 text-xs cursor-pointer">Block Domain</button>`
+                  ) : ''}
+                  <button data-action-delete="${email.id}" class="btn-secondary rounded-md px-2 py-1 text-xs flex items-center gap-1 cursor-pointer" title="Delete permanently">${ICONS.trash}</button>
+                </div>
+
+                <!-- Overview / Trace Tabs -->
+                <div class="flex items-center rounded-md border border-[var(--border)] bg-[var(--content)] p-0.5">
+                  <button data-detail-tab="overview" class="rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${tab === 'overview' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">Overview</button>
+                  <button data-detail-tab="trace" class="rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${tab === 'trace' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">Agent Trace</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scrollable Detail Body -->
+            <div class="flex-1 overflow-y-auto p-4 min-h-0">
+              ${tab === 'overview' ? overviewContent : traceContent}
+            </div>
+          </div>
+        `;
+      }
+
+      function openMobileDetail(emailId) {
+        const email = state.emails.find(e => e.id === emailId);
+        if (!email) return;
+        const modal = document.getElementById('mobile-detail-modal');
+        modal.innerHTML = renderEmailDetailHtml(email, true);
+        modal.classList.remove('hidden');
+        bindDetailEvents(modal);
+      }
+
+      function closeMobileDetail() {
+        const modal = document.getElementById('mobile-detail-modal');
+        modal.classList.add('hidden');
+        modal.innerHTML = '';
+      }
+
+      // =========================================================================
+      // 12. RENDER UNIVERSAL SCAN EMAIL VIEW
+      // =========================================================================
+      function renderScanView() {
+        const ws = document.getElementById('workspace');
+        const mode = state.scanMode;
+
+        const modeTabs = [
+          { id: 'raw', label: 'Raw .eml / Paste Source' },
+          { id: 'structured', label: 'Structured Form' },
+          { id: 'upload', label: 'Upload File (.eml / .txt)' },
+          { id: 'batch', label: 'Batch Multi-Scan' }
+        ];
+
+        const presetsHtml = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-[var(--muted-foreground)] mr-1">Try sample:</span>
+            ${SCAN_PRESETS.map(p => {
+              const cls = p.badge === 'spam' ? 'badge-spam' : p.badge === 'suspicious' ? 'badge-suspicious' : 'badge-safe';
+              return `<button data-preset="${p.id}" class="btn-secondary rounded-md px-2 py-1 text-xs flex items-center gap-1.5 cursor-pointer">
+                <span class="${cls} w-2 h-2 rounded-full"></span>${escapeHtml(p.label)}
+              </button>`;
+            }).join('')}
+          </div>`;
+
+        let inputArea = '';
+        if (mode === 'raw') {
+          inputArea = `
+            <div class="space-y-3">
+              ${presetsHtml}
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Paste raw email source (from Gmail "Show original", Outlook, Apple Mail, Yahoo, Thunderbird, or plain text)</label>
+                <textarea id="scan-raw-input" rows="10" class="w-full rounded-lg p-3 text-xs font-mono-num" placeholder="From: &quot;PayPal Support&quot; <alert@verify-now.top>&#10;Subject: Account suspended — verify within 24 hours!&#10;Authentication-Results: spf=fail; dkim=fail; dmarc=fail&#10;&#10;Paste full email headers and body here..."></textarea>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+                  <input type="checkbox" id="scan-auto-save" checked class="accent-[var(--primary)]" />
+                  <span>Automatically route into Spam Quarantine / Clean Inbox</span>
+                </label>
+                <button id="run-raw-scan" class="btn-primary rounded-lg px-4 py-2 text-xs font-semibold flex items-center gap-2 cursor-pointer">${ICONS.scan}Run 5-Stage Classification</button>
+              </div>
+            </div>`;
+        } else if (mode === 'structured') {
+          inputArea = `
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">From (Name &lt;email&gt;)</label>
+                  <input id="sf-from" type="text" class="w-full rounded-lg px-3 py-2 text-xs" placeholder='"Bank Security" <alert@secure-login.top>' />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Reply-To (Optional)</label>
+                  <input id="sf-reply" type="text" class="w-full rounded-lg px-3 py-2 text-xs" placeholder="claims@other-domain.xyz" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Subject</label>
+                  <input id="sf-subject" type="text" class="w-full rounded-lg px-3 py-2 text-xs" placeholder="URGENT: Verify your account within 24 hours" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Provider / Source</label>
+                  <select id="sf-provider" class="w-full rounded-lg px-3 py-2 text-xs">
+                    ${PROVIDERS.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Attachment Filename(s) (comma separated)</label>
+                  <input id="sf-attach" type="text" class="w-full rounded-lg px-3 py-2 text-xs" placeholder="invoice.pdf.exe, statement.pdf" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">SPF Status</label>
+                  <select id="sf-spf" class="w-full rounded-lg px-2 py-1.5 text-xs"><option value="unknown">Unknown</option><option value="pass">Pass</option><option value="softfail">SoftFail</option><option value="fail">Fail</option></select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">DKIM</label>
+                    <select id="sf-dkim" class="w-full rounded-lg px-2 py-1.5 text-xs"><option value="unknown">Unknown</option><option value="pass">Pass</option><option value="fail">Fail</option></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">DMARC</label>
+                    <select id="sf-dmarc" class="w-full rounded-lg px-2 py-1.5 text-xs"><option value="unknown">Unknown</option><option value="pass">Pass</option><option value="fail">Fail</option></select>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Email Body</label>
+                <textarea id="sf-body" rows="6" class="w-full rounded-lg p-3 text-xs" placeholder="Paste message text and any links here..."></textarea>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+                  <input type="checkbox" id="scan-auto-save" checked class="accent-[var(--primary)]" />
+                  <span>Automatically route into Spam Quarantine / Clean Inbox</span>
+                </label>
+                <button id="run-struct-scan" class="btn-primary rounded-lg px-4 py-2 text-xs font-semibold flex items-center gap-2 cursor-pointer">${ICONS.scan}Run 5-Stage Classification</button>
+              </div>
+            </div>`;
+        } else if (mode === 'upload') {
+          inputArea = `
+            <div id="drop-zone" class="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--content)] p-8 text-center space-y-3 transition-colors cursor-pointer">
+              <div class="w-11 h-11 rounded-full mx-auto flex items-center justify-center badge-primary">${ICONS.download}</div>
+              <div>
+                <div class="text-sm font-semibold">Drop .eml, .txt, .msg, or .mbox files here</div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">All parsing and classification runs locally in your browser — no email leaves this device.</p>
+              </div>
+              <input id="file-upload-input" type="file" accept=".eml,.txt,.msg,.mbox,text/plain,message/rfc822" multiple class="hidden" />
+              <button type="button" id="file-browse-btn" class="btn-secondary rounded-lg px-3.5 py-1.5 text-xs font-medium cursor-pointer">Browse Files</button>
+            </div>`;
+        } else {
+          inputArea = `
+            <div class="space-y-3">
+              <p class="text-xs text-[var(--muted-foreground)]">Paste multiple emails separated by <code class="font-mono-num">---</code> on its own line. MailGuard AI classifies each message and separates spam into Spam Quarantine automatically.</p>
+              <textarea id="scan-batch-input" rows="11" class="w-full rounded-lg p-3 text-xs font-mono-num" placeholder="From: winner@prize-hub.win&#10;Subject: Congratulations you won $1,000,000!!&#10;&#10;Claim your prize immediately at http://tinyurl.com/claim&#10;---&#10;From: colleague@company.org&#10;Subject: Tomorrow meeting notes&#10;&#10;Hi team, attached is our sprint agenda for tomorrow."></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button id="load-batch-demo" class="btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer">Load 3-Email Demo Batch</button>
+                <button id="run-batch-scan" class="btn-primary rounded-lg px-4 py-2 text-xs font-semibold flex items-center gap-2 cursor-pointer">${ICONS.scan}Scan &amp; Separate Batch</button>
+              </div>
+            </div>`;
+        }
+
+        ws.innerHTML = `
+          <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+            <div class="max-w-5xl mx-auto space-y-5">
+              <!-- Universal Input Card -->
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+                <div class="flex items-center gap-1 px-3 pt-2.5 border-b border-[var(--border)] overflow-x-auto no-scrollbar whitespace-nowrap">
+                  ${modeTabs.map(t => `
+                    <button data-scan-mode="${t.id}" class="px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${mode === t.id ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${t.label}</button>
+                  `).join('')}
+                </div>
+                <div class="p-4">${inputArea}</div>
+              </div>
+
+              <!-- Live Pipeline Progress / Result Area -->
+              <div id="scan-result-area">
+                ${state.lastBatchResults ? renderBatchResultHtml(state.lastBatchResults) : (state.lastScanResult ? renderSingleResultHtml(state.lastScanResult) : '')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSingleResultHtml(email) {
+        const a = email.analysis;
+        const bannerCls = a.verdict === 'spam' ? 'surface-spam-banner' : a.verdict === 'suspicious' ? 'surface-warn-banner' : 'surface-safe-banner';
+        const badgeCls = a.verdict === 'spam' ? 'badge-spam' : a.verdict === 'suspicious' ? 'badge-suspicious' : 'badge-safe';
+        const label = a.verdict === 'spam' ? 'SPAM DETECTED → QUARANTINED' : a.verdict === 'suspicious' ? 'SUSPICIOUS → HELD FOR REVIEW' : 'SAFE EMAIL → CLEAN INBOX';
+        const targetFolderLabel = a.folder === 'spam' ? 'Open in Spam Quarantine →' : a.folder === 'suspicious' ? 'Open in Suspicious →' : 'Open in Clean Inbox →';
+
+        return `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <div class="${bannerCls} px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="${badgeCls} rounded-md px-2 py-0.5 text-xs font-bold">${label}</span>
+                  <span class="font-mono-num text-sm font-bold">${a.score}/100</span>
+                  <span class="badge-neutral rounded px-1.5 py-0.5 text-xs">${escapeHtml(a.category)}</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">Detected format: ${escapeHtml(email.provider)}</span>
+                </div>
+                <div class="text-xs font-medium truncate">${escapeHtml(email.subject)} — <span class="text-[var(--muted-foreground)]">${escapeHtml(email.fromRaw)}</span></div>
+              </div>
+              <button data-open-email="${email.id}" data-open-folder="${a.folder}" class="btn-primary rounded-lg px-3.5 py-1.5 text-xs font-semibold shrink-0 cursor-pointer">${targetFolderLabel}</button>
+            </div>
+            <div class="p-4 space-y-4">
+              <!-- 5 Stages Grid -->
+              <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                ${a.trace.map(st => {
+                  const stCls = st.status === 'bad' ? 'badge-spam' : st.status === 'warn' ? 'badge-suspicious' : 'badge-safe';
+                  return `<div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2.5 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold font-mono-num text-[var(--muted-foreground)]">Stage ${st.stage}</span>
+                      <span class="${stCls} rounded px-1.5 py-0 text-xs font-semibold">${st.status === 'bad' ? 'Flag' : st.status === 'warn' ? 'Warn' : 'OK'}</span>
+                    </div>
+                    <div class="text-xs font-semibold leading-tight">${escapeHtml(st.title)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] leading-snug">${escapeHtml(st.summary)}</div>
+                  </div>`;
+                }).join('')}
+              </div>
+
+              ${a.signals.length ? `
+                <div class="space-y-1.5">
+                  <div class="text-xs font-semibold">Reasons Flagged by AI Agent</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${a.signals.slice(0, 6).map(s => `<div class="text-xs rounded-md border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 flex items-start gap-2">
+                      <span class="${s.severity === 'high' ? 'badge-spam' : 'badge-suspicious'} rounded px-1 py-0 text-xs font-semibold uppercase shrink-0">${s.severity}</span>
+                      <span>${escapeHtml(s.text)}</span>
+                    </div>`).join('')}
+                  </div>
+                </div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderBatchResultHtml(batch) {
+        const sp = batch.filter(e => e.analysis.folder === 'spam').length;
+        const su = batch.filter(e => e.analysis.folder === 'suspicious').length;
+        const ok = batch.filter(e => e.analysis.folder === 'inbox').length;
+
+        return `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap text-xs">
+                <span class="font-semibold text-sm">Batch Scan Complete (${batch.length} emails)</span>
+                <span class="badge-spam rounded px-2 py-0.5 font-semibold">${sp} Spam Quarantined</span>
+                <span class="badge-suspicious rounded px-2 py-0.5 font-semibold">${su} Suspicious</span>
+                <span class="badge-safe rounded px-2 py-0.5 font-semibold">${ok} Clean Inbox</span>
+              </div>
+              <button data-nav="spam" class="btn-danger rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer">Open Spam Quarantine (${sp}) →</button>
+            </div>
+            <div class="divide-y divide-[var(--border)]">
+              ${batch.map(e => {
+                const a = e.analysis;
+                const cls = a.verdict === 'spam' ? 'badge-spam' : a.verdict === 'suspicious' ? 'badge-suspicious' : 'badge-safe';
+                return `<div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0 flex-1">
+                    <span class="font-semibold">${escapeHtml(e.subject)}</span>
+                    <span class="text-[var(--muted-foreground)] ml-1.5">${escapeHtml(e.fromName)} · ${escapeHtml(e.provider)}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="${cls} rounded px-2 py-0.5 font-mono-num font-semibold">${a.score}/100 · ${a.folder.toUpperCase()}</span>
+                    <button data-open-email="${e.id}" data-open-folder="${a.folder}" class="btn-secondary rounded px-2 py-1 text-xs cursor-pointer">View</button>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function runAnimatedScan(emailObj, autoSave) {
+        const resArea = document.getElementById('scan-result-area');
+        const stages = ['Ingest & Normalize', 'Header & Sender Auth', 'Content & NLP (Naive Bayes)', 'URL & Attachment Scan', 'AI Agent Decision'];
+        emailObj.analysis = classifyEmail(emailObj, state);
+
+        if (autoSave) {
+          state.emails.unshift(emailObj);
+          saveState();
+          renderNav();
+        }
+
+        let step = 0;
+        function drawStep() {
+          resArea.innerHTML = `
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+              <div class="flex items-center gap-2 text-xs font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full stage-pulse" style="background: var(--primary);"></span>
+                AI Agent analyzing "${escapeHtml(emailObj.subject)}" across 5 stages…
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                ${stages.map((label, idx) => {
+                  const done = idx < step;
+                  const active = idx === step;
+                  const cls = done ? 'badge-safe' : active ? 'badge-primary stage-pulse' : 'badge-neutral';
+                  return `<div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2.5 text-xs space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="font-mono-num text-[var(--muted-foreground)]">${idx + 1}/5</span>
+                      <span class="${cls} rounded px-1.5 py-0 text-xs">${done ? 'Done' : active ? 'Running' : 'Queued'}</span>
+                    </div>
+                    <div class="font-medium leading-tight">${label}</div>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+        }
+
+        drawStep();
+        const timer = setInterval(() => {
+          step++;
+          if (step >= stages.length) {
+            clearInterval(timer);
+            state.lastBatchResults = null;
+            state.lastScanResult = emailObj;
+            resArea.innerHTML = renderSingleResultHtml(emailObj);
+            renderHeader();
+            renderNav();
+            bindResultButtons();
+            showToast(
+              emailObj.analysis.folder === 'spam'
+                ? `Spam detected (${emailObj.analysis.score}/100) — isolated in Spam Quarantine`
+                : emailObj.analysis.folder === 'suspicious'
+                ? `Suspicious email (${emailObj.analysis.score}/100) — held for review`
+                : `Safe email (${emailObj.analysis.score}/100) — delivered to Clean Inbox`,
+              emailObj.analysis.verdict
+            );
+          } else {
+            drawStep();
+          }
+        }, 120);
+      }
+
+      // =========================================================================
+      // 13. RENDER AI AGENT CHAT ASSISTANT
+      // =========================================================================
+      function formatAgentMarkdown(text) {
+        return escapeHtml(text)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code class="font-mono-num px-1 py-0.5 rounded badge-neutral text-xs">$1</code>')
+          .replace(/\n/g, '<br/>');
+      }
+
+      function handleAgentPrompt(input) {
+        const q = input.trim();
+        if (!q) return;
+        const low = q.toLowerCase();
+        state.chatHistory.push({ role: 'user', text: q, time: new Date().toISOString() });
+
+        let reply = { role: 'agent', text: '', items: [], time: new Date().toISOString() };
+        const counts = folderCounts();
+
+        if (low.startsWith('block domain ') || low.startsWith('block ')) {
+          const dom = q.replace(/^block(?:\s+domain)?\s+/i, '').trim().replace(/^@/, '').toLowerCase();
+          if (dom.includes('.')) {
+            blockDomain(dom);
+            reply.text = `Added **${dom}** to your blocklist and re-evaluated your mailbox. Any matching messages are now isolated in **Spam Quarantine**.`;
+          } else {
+            reply.text = 'Please specify a valid domain to block, for example: `block domain example.top`.';
+          }
+        } else if (low.startsWith('allow domain ') || low.startsWith('allow ')) {
+          const dom = q.replace(/^allow(?:\s+domain)?\s+/i, '').trim().replace(/^@/, '').toLowerCase();
+          if (dom.includes('.')) {
+            allowDomain(dom);
+            reply.text = `Added **${dom}** to your allowlist and re-evaluated your mailbox.`;
+          } else {
+            reply.text = 'Please specify a valid domain to allow, for example: `allow domain github.com`.';
+          }
+        } else if (low.includes('analyze:') || low.includes('scan:') || low.includes('check:') || q.length > 90) {
+          const body = q.replace(/^(analyze|scan|check):\s*/i, '');
+          const parsed = parseUniversalEmail(body);
+          parsed.analysis = classifyEmail(parsed, state);
+          state.emails.unshift(parsed);
+          saveState();
+          const a = parsed.analysis;
+          reply.text = `I ran the 5-stage pipeline on that text:\n- **Verdict:** ${a.verdict.toUpperCase()} (**${a.score}/100**, ${a.confidence}% confidence)\n- **Category:** ${a.category}\n- **Routed to:** ${a.folder === 'spam' ? 'Spam Quarantine' : a.folder === 'suspicious' ? 'Suspicious Review' : 'Clean Inbox'}\n${a.signals.length ? '- **Top signal:** ' + a.signals[0].text : '- No threat signals detected.'}`;
+          reply.items = [parsed];
+        } else if (low.includes('stat') || low.includes('summary') || low.includes('rate') || low.includes('overview')) {
+          const rate = counts.all ? Math.round((counts.spam / counts.all) * 100) : 0;
+          const cats = {};
+          state.emails.filter(e => e.analysis.folder === 'spam').forEach(e => {
+            cats[e.analysis.category] = (cats[e.analysis.category] || 0) + 1;
+          });
+          const topCat = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
+          reply.text = `**Mailbox Security Summary**\n- Total analyzed: **${counts.all}**\n- Spam Quarantine: **${counts.spam}** (${rate}% spam rate)\n- Suspicious Review: **${counts.suspicious}**\n- Clean Inbox: **${counts.inbox}**\n- Top threat category: **${topCat ? `${topCat[0]} (${topCat[1]})` : 'None'}**\n- Model updates learned from feedback: **${state.nbModel.userUpdates || 0}**\n- Blocked domains: **${state.blocklist.length}** · Allowlisted: **${state.allowlist.length}**`;
+        } else if (low.includes('why') || low.includes('explain') || low.includes('top threat')) {
+          const spam = state.emails.filter(e => e.analysis.folder === 'spam').sort((a, b) => b.analysis.score - a.analysis.score);
+          const target = spam.find(e => low.includes(e.fromName.toLowerCase()) || e.subject.toLowerCase().split(' ').some(w => w.length > 4 && low.includes(w))) || spam[0];
+          if (target) {
+            const a = target.analysis;
+            reply.text = `**Why "${target.subject}" was quarantined (${a.score}/100):**\n` +
+              a.trace.map(t => `${t.stage}. **${t.title}:** ${t.summary}`).join('\n') +
+              (a.signals.length ? `\n\n**Key Signals:** ${a.signals.slice(0, 4).map(s => s.text).join('; ')}` : '');
+            reply.items = [target];
+          } else {
+            reply.text = 'There are currently no emails in **Spam Quarantine** to explain.';
+          }
+        } else if (low.includes('phish') || low.includes('spoof')) {
+          const hits = state.emails.filter(e => e.analysis.category === 'Phishing' || e.analysis.spoofedBrand);
+          reply.text = hits.length
+            ? `Found **${hits.length}** phishing/spoofed email(s) isolated from your Clean Inbox:`
+            : 'No phishing or spoofed emails found.';
+          reply.items = hits;
+        } else if (low.includes('malware') || low.includes('attach')) {
+          const hits = state.emails.filter(e => e.analysis.category === 'Malware/Attachment' || e.attachments.some(f => /\.(exe|xlsm|docm|scr|js|zip)$/i.test(f)));
+          reply.text = hits.length ? `Found **${hits.length}** email(s) with risky attachments:` : 'No risky attachment emails found.';
+          reply.items = hits;
+        } else if (low.includes('blocklist') || low.includes('blocked')) {
+          reply.text = state.blocklist.length
+            ? `**Blocked Domains (${state.blocklist.length}):** ` + state.blocklist.map(d => `\`${d}\``).join(', ')
+            : 'Your blocklist is empty.';
+        } else if (low.includes('spam') || low.includes('quarantine') || low.includes('show')) {
+          const hits = state.emails.filter(e => e.analysis.folder === 'spam').sort((a, b) => b.analysis.score - a.analysis.score);
+          reply.text = hits.length
+            ? `Showing **${hits.length}** email(s) currently separated in **Spam Quarantine** (click any item to inspect):`
+            : 'Your **Spam Quarantine** is completely clean!';
+          reply.items = hits;
+        } else if (low.includes('safe') || low.includes('clean') || low.includes('inbox')) {
+          const hits = state.emails.filter(e => e.analysis.folder === 'inbox');
+          reply.text = `Your **Clean Inbox** contains **${hits.length}** verified safe message(s):`;
+          reply.items = hits;
+        } else {
+          reply.text = `I can help you with:\n- *"Show all spam emails"*\n- *"Why is my top threat flagged?"*\n- *"Find phishing emails"*\n- *"Mailbox stats"*\n- *"block domain example.top"*\n- *"analyze: [paste any email text]"*`;
+        }
+
+        state.chatHistory.push(reply);
+        saveState();
+        render();
+      }
+
+      function renderAgentView() {
+        const ws = document.getElementById('workspace');
+        const suggestions = [
+          'Show all spam emails',
+          'Why is my top threat flagged?',
+          'Find phishing emails',
+          'Mailbox stats',
+          'Check malware attachments',
+          'List blocked domains'
+        ];
+
+        ws.innerHTML = `
+          <div class="flex-1 flex flex-col min-h-0 max-w-4xl w-full mx-auto">
+            <div class="flex-1 overflow-y-auto p-4 space-y-3" id="agent-chat-scroll">
+              ${state.chatHistory.map(m => {
+                const isUser = m.role === 'user';
+                return `<div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[90%] sm:max-w-[78%] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm space-y-2 ${isUser ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]'}">
+                    <div>${isUser ? escapeHtml(m.text) : formatAgentMarkdown(m.text)}</div>
+                    ${Array.isArray(m.items) && m.items.length ? `
+                      <div class="space-y-1.5 pt-1">
+                        ${m.items.map(it => {
+                          const a = it.analysis;
+                          const cls = a.verdict === 'spam' ? 'badge-spam' : a.verdict === 'suspicious' ? 'badge-suspicious' : 'badge-safe';
+                          return `<button data-open-email="${it.id}" data-open-folder="${a.folder}" class="w-full text-left rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] px-2.5 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors">
+                            <div class="min-w-0">
+                              <div class="font-semibold truncate text-[var(--foreground)]">${escapeHtml(it.subject)}</div>
+                              <div class="text-[var(--muted-foreground)] truncate">${escapeHtml(it.fromName)} · ${escapeHtml(it.provider)}</div>
+                            </div>
+                            <span class="${cls} rounded px-1.5 py-0.5 font-mono-num font-semibold shrink-0">${a.score}/100</span>
+                          </button>`;
+                        }).join('')}
+                      </div>` : ''}
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+
+            <div class="shrink-0 p-3 border-t border-[var(--border)] bg-[var(--card)] space-y-2">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+                ${suggestions.map(s => `<button data-agent-chip="${escapeHtml(s)}" class="btn-secondary rounded-full px-2.5 py-1 text-xs shrink-0 cursor-pointer">${escapeHtml(s)}</button>`).join('')}
+              </div>
+              <form id="agent-chat-form" class="flex items-center gap-2">
+                <input id="agent-chat-input" type="text" placeholder="Ask about spam, explain a threat, or paste an email with 'analyze: ...'" class="flex-1 rounded-lg px-3 py-2 text-xs sm:text-sm" />
+                <button type="submit" class="btn-primary rounded-lg px-4 py-2 text-xs font-semibold shrink-0 cursor-pointer">Send</button>
+              </form>
+            </div>
+          </div>
+        `;
+        const sc = document.getElementById('agent-chat-scroll');
+        if (sc) sc.scrollTop = sc.scrollHeight;
+      }
+
+      // =========================================================================
+      // 14. RENDER HOW IT WORKS (Common Process + Universal + Live NB Model)
+      // =========================================================================
+      function renderPipelineView() {
+        const ws = document.getElementById('workspace');
+
+        // Compute top live Naive Bayes spam & ham tokens
+        const totalSpam = Object.values(state.nbModel.spam).reduce((a, b) => a + b, 0);
+        const totalHam = Object.values(state.nbModel.ham).reduce((a, b) => a + b, 0);
+        const allToks = Array.from(new Set([...Object.keys(state.nbModel.spam), ...Object.keys(state.nbModel.ham)]));
+        const V = allToks.length + 1;
+        const scored = allToks.map(t => {
+          const s = (state.nbModel.spam[t] || 0) + 1;
+          const h = (state.nbModel.ham[t] || 0) + 1;
+          return { token: t, logOdds: Math.log((s / (totalSpam + V)) / (h / (totalHam + V))) };
+        });
+        const topSpam = [...scored].sort((a, b) => b.logOdds - a.logOdds).slice(0, 8);
+        const topHam = [...scored].sort((a, b) => a.logOdds - b.logOdds).slice(0, 8);
+        const maxOdds = Math.max(1, ...topSpam.map(x => Math.abs(x.logOdds)), ...topHam.map(x => Math.abs(x.logOdds)));
+
+        // Simulation counts at current threshold
+        const simCounts = { spam: 0, suspicious: 0, inbox: 0 };
+        state.emails.forEach(e => {
+          const sc = e.analysis.score;
+          if (sc >= state.settings.spamThreshold) simCounts.spam++;
+          else if (sc >= state.settings.suspiciousThreshold) simCounts.suspicious++;
+          else simCounts.inbox++;
+        });
+
+        ws.innerHTML = `
+          <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+            <div class="max-w-5xl mx-auto space-y-5">
+
+              <!-- SVG 5-Stage Common Process Diagram -->
+              <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                <div>
+                  <h2 class="text-sm font-semibold">Common 5-Stage Spam Identification Pipeline</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Every email from any provider passes through the exact same deterministic &amp; statistical pipeline before being routed.</p>
+                </div>
+                <div class="w-full overflow-x-auto">
+                  <svg viewBox="0 0 880 140" class="w-full min-w-[640px] h-auto" role="img" aria-label="Five stage spam email detection pipeline">
+                    <defs>
+                      <marker id="arrowP" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                        <path d="M0,0 L8,4 L0,8 Z" fill="var(--muted-foreground)"/>
+                      </marker>
+                    </defs>
+                    ${[
+                      { x: 10,  num: '1', t: 'Ingest &', t2: 'Normalize', sub: 'RFC-822 / EML', c: 'var(--chart-1)' },
+                      { x: 186, num: '2', t: 'Header &', t2: 'Sender Auth', sub: 'SPF·DKIM·Spoof', c: 'var(--chart-2)' },
+                      { x: 362, num: '3', t: 'Content &', t2: 'Naive Bayes', sub: 'NLP + Urgency', c: 'var(--error)' },
+                      { x: 538, num: '4', t: 'URL & File', t2: 'Inspection', sub: 'IP·Lookalike·Ext', c: 'var(--warning)' },
+                      { x: 714, num: '5', t: 'Decision &', t2: 'Quarantine', sub: 'Spam / Inbox', c: 'var(--success)' }
+                    ].map((b, i) => `
+                      <g>
+                        <rect x="${b.x}" y="14" width="154" height="106" rx="10" fill="var(--content)" stroke="var(--border)" stroke-width="1.2"/>
+                        <circle cx="${b.x + 24}" cy="38" r="12" fill="${b.c}" fill-opacity="0.18"/>
+                        <text x="${b.x + 24}" y="42" text-anchor="middle" fill="${b.c}" font-size="12" font-weight="700" font-family="ui-monospace, monospace">${b.num}</text>
+                        <text x="${b.x + 44}" y="38" fill="var(--foreground)" font-size="12.5" font-weight="600">${b.t}</text>
+                        <text x="${b.x + 44}" y="54" fill="var(--foreground)" font-size="12.5" font-weight="600">${b.t2}</text>
+                        <text x="${b.x + 14}" y="96" fill="var(--muted-foreground)" font-size="12">${b.sub}</text>
+                        ${i < 4 ? `<line x1="${b.x + 154}" y1="67" x2="${b.x + 174}" y2="67" stroke="var(--muted-foreground)" stroke-width="1.6" marker-end="url(#arrowP)"/>` : ''}
+                      </g>
+                    `).join('')}
+                  </svg>
+                </div>
+              </section>
+
+              <!-- Threshold Calibration Simulator -->
+              <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-sm font-semibold">Live Quarantine Threshold Simulator</h2>
+                    <p class="text-xs text-[var(--muted-foreground)]">Slide to adjust routing strictness and watch emails re-sort between Spam Quarantine, Suspicious, and Clean Inbox in real time.</p>
+                  </div>
+                  <div class="flex items-center gap-2 text-xs">
+                    <span id="sim-cnt-spam" class="badge-spam rounded px-2 py-0.5 font-mono-num font-semibold">Spam: ${simCounts.spam}</span>
+                    <span id="sim-cnt-susp" class="badge-suspicious rounded px-2 py-0.5 font-mono-num font-semibold">Review: ${simCounts.suspicious}</span>
+                    <span id="sim-cnt-inbox" class="badge-safe rounded px-2 py-0.5 font-mono-num font-semibold">Inbox: ${simCounts.inbox}</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <label class="text-xs space-y-1.5">
+                    <div class="flex justify-between"><span>Suspicious Review Threshold</span><span class="font-mono-num font-semibold" id="sim-susp-val">${state.settings.suspiciousThreshold}/100</span></div>
+                    <input id="sim-susp-range" type="range" min="15" max="55" value="${state.settings.suspiciousThreshold}" class="w-full" />
+                  </label>
+                  <label class="text-xs space-y-1.5">
+                    <div class="flex justify-between"><span>Spam Quarantine Threshold</span><span class="font-mono-num font-semibold" id="sim-spam-val">${state.settings.spamThreshold}/100</span></div>
+                    <input id="sim-spam-range" type="range" min="40" max="88" value="${state.settings.spamThreshold}" class="w-full" />
+                  </label>
+                </div>
+              </section>
+
+              <!-- Live Naive Bayes Vocabulary -->
+              <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold">Top Spam-Indicating Tokens</h3>
+                    <span class="badge-spam rounded px-1.5 py-0.5 text-xs font-mono-num">${state.nbModel.spamDocs} docs</span>
+                  </div>
+                  ${topSpam.map(item => `
+                    <div class="flex items-center gap-2 text-xs">
+                      <span class="w-28 truncate font-mono-num">${escapeHtml(item.token)}</span>
+                      <div class="flex-1 h-2 rounded-full overflow-hidden" style="background: color-mix(in srgb, var(--foreground) 8%, transparent);">
+                        <div class="h-full rounded-full" style="width:${Math.round(Math.abs(item.logOdds) / maxOdds * 100)}%; background: var(--error);"></div>
+                      </div>
+                      <span class="w-12 text-right font-mono-num text-[var(--error)]">+${item.logOdds.toFixed(1)}</span>
+                    </div>`).join('')}
+                </div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold">Top Safe / Ham Tokens</h3>
+                    <span class="badge-safe rounded px-1.5 py-0.5 text-xs font-mono-num">${state.nbModel.hamDocs} docs</span>
+                  </div>
+                  ${topHam.map(item => `
+                    <div class="flex items-center gap-2 text-xs">
+                      <span class="w-28 truncate font-mono-num">${escapeHtml(item.token)}</span>
+                      <div class="flex-1 h-2 rounded-full overflow-hidden" style="background: color-mix(in srgb, var(--foreground) 8%, transparent);">
+                        <div class="h-full rounded-full" style="width:${Math.round(Math.abs(item.logOdds) / maxOdds * 100)}%; background: var(--success);"></div>
+                      </div>
+                      <span class="w-12 text-right font-mono-num text-[var(--success)]">${item.logOdds.toFixed(1)}</span>
+                    </div>`).join('')}
+                </div>
+              </section>
+
+              <!-- Universal Provider Matrix -->
+              <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                <div>
+                  <h2 class="text-sm font-semibold">Universal Email Provider Support</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Normalized into one canonical schema regardless of email service or client.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  ${PROVIDERS.map(p => `
+                    <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1">
+                      <div class="text-xs font-semibold">${escapeHtml(p.name)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(p.format)}</div>
+                      <div class="text-xs font-mono-num text-[var(--code-foreground)] truncate">${escapeHtml(p.headers)}</div>
+                    </div>`).join('')}
+                </div>
+              </section>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 15. RENDER SETTINGS VIEW
+      // =========================================================================
+      function renderSettingsView() {
+        const ws = document.getElementById('workspace');
+        const w = state.settings.weights;
+
+        ws.innerHTML = `
+          <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+            <div class="max-w-4xl mx-auto space-y-5">
+              <!-- Sensitivity Presets -->
+              <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                <h2 class="text-sm font-semibold">Detection Sensitivity Presets</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button data-preset-mode="relaxed" class="btn-secondary rounded-lg p-3 text-left text-xs space-y-1 cursor-pointer">
+                    <div class="font-semibold">Low False-Positive</div>
+                    <div class="text-[var(--muted-foreground)]">Spam ≥ 72 · Review ≥ 42</div>
+                  </button>
+                  <button data-preset-mode="balanced" class="btn-secondary rounded-lg p-3 text-left text-xs space-y-1 cursor-pointer">
+                    <div class="font-semibold">Balanced (Recommended)</div>
+                    <div class="text-[var(--muted-foreground)]">Spam ≥ 60 · Review ≥ 32</div>
+                  </button>
+                  <button data-preset-mode="strict" class="btn-secondary rounded-lg p-3 text-left text-xs space-y-1 cursor-pointer">
+                    <div class="font-semibold">Strict Security</div>
+                    <div class="text-[var(--muted-foreground)]">Spam ≥ 48 · Review ≥ 24</div>
+                  </button>
+                </div>
+              </section>
+
+              <!-- Weights -->
+              <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-semibold">Stage Weight Balance</h2>
+                  <span class="text-xs font-mono-num text-[var(--muted-foreground)]">Total: ${w.header + w.content + w.url}%</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <label class="space-y-1.5">
+                    <div class="flex justify-between"><span>Header &amp; Auth</span><span class="font-mono-num font-semibold">${w.header}%</span></div>
+                    <input id="w-header" type="range" min="10" max="60" value="${w.header}" class="w-full" />
+                  </label>
+                  <label class="space-y-1.5">
+                    <div class="flex justify-between"><span>Content &amp; NLP</span><span class="font-mono-num font-semibold">${w.content}%</span></div>
+                    <input id="w-content" type="range" min="15" max="70" value="${w.content}" class="w-full" />
+                  </label>
+                  <label class="space-y-1.5">
+                    <div class="flex justify-between"><span>URL &amp; Attachment</span><span class="font-mono-num font-semibold">${w.url}%</span></div>
+                    <input id="w-url" type="range" min="10" max="60" value="${w.url}" class="w-full" />
+                  </label>
+                </div>
+              </section>
+
+              <!-- Blocklist & Allowlist -->
+              <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                  <h3 class="text-sm font-semibold">Blocked Domains</h3>
+                  <form id="add-block-form" class="flex gap-2">
+                    <input id="add-block-input" type="text" placeholder="e.g. scam-site.xyz" class="flex-1 rounded-lg px-2.5 py-1.5 text-xs" />
+                    <button type="submit" class="btn-danger rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer">Block</button>
+                  </form>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${state.blocklist.length ? state.blocklist.map(d => `<span class="badge-spam rounded-md px-2 py-1 text-xs font-mono-num flex items-center gap-1.5">${escapeHtml(d)}<button data-remove-block="${escapeHtml(d)}" class="cursor-pointer hover:opacity-75" aria-label="Remove">×</button></span>`).join('') : '<span class="text-xs text-[var(--muted-foreground)]">No domains blocked.</span>'}
+                  </div>
+                </div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                  <h3 class="text-sm font-semibold">Allowlisted Domains</h3>
+                  <form id="add-allow-form" class="flex gap-2">
+                    <input id="add-allow-input" type="text" placeholder="e.g. trusted.org" class="flex-1 rounded-lg px-2.5 py-1.5 text-xs" />
+                    <button type="submit" class="btn-success rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer">Allow</button>
+                  </form>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${state.allowlist.length ? state.allowlist.map(d => `<span class="badge-safe rounded-md px-2 py-1 text-xs font-mono-num flex items-center gap-1.5">${escapeHtml(d)}<button data-remove-allow="${escapeHtml(d)}" class="cursor-pointer hover:opacity-75" aria-label="Remove">×</button></span>`).join('') : '<span class="text-xs text-[var(--muted-foreground)]">No domains allowlisted.</span>'}
+                  </div>
+                </div>
+              </section>
+
+              <!-- Data & Model Controls -->
+              <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+                <h2 class="text-sm font-semibold">Data Exports &amp; Reset</h2>
+                <div class="flex flex-wrap gap-2">
+                  <button id="set-export-spam-csv" class="btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer">Export Spam (CSV)</button>
+                  <button id="set-export-spam-json" class="btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer">Export Spam (JSON)</button>
+                  <button id="set-export-all-json" class="btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer">Export All Mail (JSON)</button>
+                  <button id="set-reset-all" class="btn-danger rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer">Reset Demo Data &amp; Model</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 16. EVENT BINDING
+      // =========================================================================
+      function bindNavButtons() {
+        document.querySelectorAll('[data-nav]').forEach(btn => {
+          btn.onclick = () => navigate(btn.getAttribute('data-nav'));
+        });
+      }
+
+      function bindDetailEvents(root) {
+        if (!root) return;
+        const back = root.querySelector('#mobile-detail-back');
+        if (back) back.onclick = closeMobileDetail;
+
+        root.querySelectorAll('[data-action-mark]').forEach(btn => {
+          btn.onclick = () => markEmailAs(btn.getAttribute('data-id'), btn.getAttribute('data-action-mark'));
+        });
+        root.querySelectorAll('[data-action-delete]').forEach(btn => {
+          btn.onclick = () => deleteEmails([btn.getAttribute('data-action-delete')]);
+        });
+        root.querySelectorAll('[data-action-block]').forEach(btn => {
+          btn.onclick = () => blockDomain(btn.getAttribute('data-action-block'));
+        });
+        root.querySelectorAll('[data-action-allow]').forEach(btn => {
+          btn.onclick = () => allowDomain(btn.getAttribute('data-action-allow'));
+        });
+        root.querySelectorAll('[data-detail-tab], [data-switch-detail-tab]').forEach(btn => {
+          btn.onclick = () => {
+            state.detailTab = btn.getAttribute('data-detail-tab') || btn.getAttribute('data-switch-detail-tab');
+            if (root.id === 'mobile-detail-modal') openMobileDetail(state.selectedEmailId);
+            else render();
+          };
+        });
+      }
+
+      function bindResultButtons() {
+        document.querySelectorAll('[data-open-email]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute('data-open-email');
+            const folder = btn.getAttribute('data-open-folder');
+            state.searchQuery = '';
+            state.categoryFilter = 'all';
+            state.providerFilter = 'all';
+            navigate(folder, id);
+          };
+        });
+      }
+
+      function bindWorkspaceEvents() {
+        // Header buttons
+        const hdrCsv = document.getElementById('hdr-export-csv');
+        if (hdrCsv) hdrCsv.onclick = exportSpamCsv;
+        const hdrEmpty = document.getElementById('hdr-empty-spam');
+        if (hdrEmpty) hdrEmpty.onclick = emptySpamFolder;
+
+        // Mailbox view bindings
+        const searchEl = document.getElementById('mail-search');
+        if (searchEl) {
+          searchEl.oninput = e => {
+            state.searchQuery = e.target.value;
+            renderMailboxView();
+            bindWorkspaceEvents();
+            const again = document.getElementById('mail-search');
+            if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+          };
+        }
+        const catSel = document.getElementById('filter-category');
+        if (catSel) catSel.onchange = e => { state.categoryFilter = e.target.value; render(); };
+        const provSel = document.getElementById('filter-provider');
+        if (provSel) provSel.onchange = e => { state.providerFilter = e.target.value; render(); };
+        const sortSel = document.getElementById('sort-by');
+        if (sortSel) sortSel.onchange = e => { state.sortBy = e.target.value; render(); };
+        const defangCb = document.getElementById('toggle-defang');
+        if (defangCb) defangCb.onchange = e => { state.defangLinks = e.target.checked; saveState(); render(); };
+
+        document.querySelectorAll('[data-check-id]').forEach(cb => {
+          cb.onclick = e => e.stopPropagation();
+          cb.onchange = e => {
+            const id = cb.getAttribute('data-check-id');
+            if (e.target.checked) { if (!state.selectedIds.includes(id)) state.selectedIds.push(id); }
+            else state.selectedIds = state.selectedIds.filter(x => x !== id);
+            render();
+          };
+        });
+
+        const bulkInbox = document.getElementById('bulk-to-inbox');
+        if (bulkInbox) bulkInbox.onclick = () => {
+          const ids = [...state.selectedIds];
+          ids.forEach(id => {
+            const em = state.emails.find(x => x.id === id);
+            if (em) { em.userOverride = 'inbox'; trainNaiveBayes(state.nbModel, em, 'ham'); }
+          });
+          state.selectedIds = [];
+          reclassifyAll(); saveState();
+          showToast(`Restored ${ids.length} email(s) to Clean Inbox`, 'safe');
+          render();
+        };
+        const bulkSpam = document.getElementById('bulk-to-spam');
+        if (bulkSpam) bulkSpam.onclick = () => {
+          const ids = [...state.selectedIds];
+          ids.forEach(id => {
+            const em = state.emails.find(x => x.id === id);
+            if (em) { em.userOverride = 'spam'; trainNaiveBayes(state.nbModel, em, 'spam'); }
+          });
+          state.selectedIds = [];
+          reclassifyAll(); saveState();
+          showToast(`Moved ${ids.length} email(s) to Spam Quarantine`, 'spam');
+          render();
+        };
+        const bulkDel = document.getElementById('bulk-delete');
+        if (bulkDel) bulkDel.onclick = () => deleteEmails([...state.selectedIds]);
+        const bulkClear = document.getElementById('bulk-clear');
+        if (bulkClear) bulkClear.onclick = () => { state.selectedIds = []; render(); };
+
+        document.querySelectorAll('[data-email-id]').forEach(row => {
+          row.onclick = () => {
+            const id = row.getAttribute('data-email-id');
+            state.selectedEmailId = id;
+            if (window.innerWidth < 1024) openMobileDetail(id);
+            else render();
+          };
+        });
+
+        bindDetailEvents(document.getElementById('desktop-detail-pane'));
+
+        // Scan view bindings
+        document.querySelectorAll('[data-scan-mode]').forEach(btn => {
+          btn.onclick = () => { state.scanMode = btn.getAttribute('data-scan-mode'); render(); };
+        });
+        document.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.onclick = () => {
+            const p = SCAN_PRESETS.find(x => x.id === btn.getAttribute('data-preset'));
+            const ta = document.getElementById('scan-raw-input');
+            if (p && ta) ta.value = p.raw;
+          };
+        });
+        const runRaw = document.getElementById('run-raw-scan');
+        if (runRaw) runRaw.onclick = () => {
+          const raw = document.getElementById('scan-raw-input').value.trim();
+          if (!raw) { showToast('Paste an email message first', 'warn'); return; }
+          const autoSave = document.getElementById('scan-auto-save').checked;
+          runAnimatedScan(parseUniversalEmail(raw), autoSave);
+        };
+        const runStruct = document.getElementById('run-struct-scan');
+        if (runStruct) runStruct.onclick = () => {
+          const fromRaw = document.getElementById('sf-from').value.trim() || 'unknown@sender.net';
+          const fromParts = extractEmailParts(fromRaw);
+          const replyToRaw = document.getElementById('sf-reply').value.trim();
+          const replyParts = replyToRaw ? extractEmailParts(replyToRaw) : null;
+          const body = document.getElementById('sf-body').value.trim();
+          const subject = document.getElementById('sf-subject').value.trim() || '(No Subject)';
+          if (!body && !subject) { showToast('Enter a subject or body to analyze', 'warn'); return; }
+          const attach = document.getElementById('sf-attach').value.split(',').map(s => s.trim()).filter(Boolean);
+          const emailObj = {
+            id: uid(),
+            date: new Date().toISOString(),
+            sourceFormat: 'Structured Form',
+            provider: document.getElementById('sf-provider').value,
+            fromRaw,
+            fromName: fromParts.name,
+            fromEmail: fromParts.email,
+            fromDomain: fromParts.domain,
+            replyTo: replyParts ? replyParts.email : '',
+            replyToDomain: replyParts ? replyParts.domain : '',
+            returnPath: '', returnPathDomain: '',
+            to: 'you@example.com',
+            subject,
+            spf: document.getElementById('sf-spf').value,
+            dkim: document.getElementById('sf-dkim').value,
+            dmarc: document.getElementById('sf-dmarc').value,
+            attachments: attach,
+            urls: extractUrlsFromText(body),
+            hasHtml: false,
+            body,
+            rawHeaders: `From: ${fromRaw}\n${replyToRaw ? `Reply-To: ${replyToRaw}\n` : ''}Subject: ${subject}\nAuthentication-Results: spf=${document.getElementById('sf-spf').value}; dkim=${document.getElementById('sf-dkim').value}; dmarc=${document.getElementById('sf-dmarc').value}`,
+            userOverride: null
+          };
+          runAnimatedScan(emailObj, document.getElementById('scan-auto-save').checked);
+        };
+
+        // Upload drop zone
+        const dz = document.getElementById('drop-zone');
+        const fi = document.getElementById('file-upload-input');
+        const fb = document.getElementById('file-browse-btn');
+        if (dz && fi) {
+          if (fb) fb.onclick = e => { e.stopPropagation(); fi.click(); };
+          dz.onclick = () => fi.click();
+          dz.ondragover = e => { e.preventDefault(); dz.classList.add('drop-active'); };
+          dz.ondragleave = () => dz.classList.remove('drop-active');
+          dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drop-active'); handleUploadedFiles(e.dataTransfer.files); };
+          fi.onchange = e => handleUploadedFiles(e.target.files);
+        }
+
+        // Batch scan
+        const loadDemoBatch = document.getElementById('load-batch-demo');
+        if (loadDemoBatch) loadDemoBatch.onclick = () => {
+          document.getElementById('scan-batch-input').value = [SCAN_PRESETS[0].raw, SCAN_PRESETS[3].raw, SCAN_PRESETS[2].raw].join('\n---\n');
+        };
+        const runBatch = document.getElementById('run-batch-scan');
+        if (runBatch) runBatch.onclick = () => {
+          const raw = document.getElementById('scan-batch-input').value;
+          const chunks = splitBatchEmails(raw);
+          if (!chunks.length) { showToast('Paste one or more emails first', 'warn'); return; }
+          const results = chunks.map(c => {
+            const em = parseUniversalEmail(c);
+            em.analysis = classifyEmail(em, state);
+            state.emails.unshift(em);
+            return em;
+          });
+          state.lastScanResult = null;
+          state.lastBatchResults = results;
+          saveState();
+          render();
+          showToast(`Scanned & sorted ${results.length} email(s)`, 'info');
+        };
+
+        // AI Agent chat
+        const chatForm = document.getElementById('agent-chat-form');
+        if (chatForm) chatForm.onsubmit = e => {
+          e.preventDefault();
+          const inp = document.getElementById('agent-chat-input');
+          const val = inp.value;
+          inp.value = '';
+          handleAgentPrompt(val);
+        };
+        document.querySelectorAll('[data-agent-chip]').forEach(btn => {
+          btn.onclick = () => handleAgentPrompt(btn.getAttribute('data-agent-chip'));
+        });
+
+        // Pipeline simulator sliders
+        const simSusp = document.getElementById('sim-susp-range');
+        const simSpam = document.getElementById('sim-spam-range');
+        const updateSimPills = () => {
+          let sp = 0, su = 0, ok = 0;
+          state.emails.forEach(em => {
+            const sc = em.analysis.score;
+            if (sc >= state.settings.spamThreshold) sp++;
+            else if (sc >= state.settings.suspiciousThreshold) su++;
+            else ok++;
+          });
+          const elV1 = document.getElementById('sim-susp-val');
+          const elV2 = document.getElementById('sim-spam-val');
+          const elSp = document.getElementById('sim-cnt-spam');
+          const elSu = document.getElementById('sim-cnt-susp');
+          const elOk = document.getElementById('sim-cnt-inbox');
+          if (elV1) elV1.textContent = `${state.settings.suspiciousThreshold}/100`;
+          if (elV2) elV2.textContent = `${state.settings.spamThreshold}/100`;
+          if (elSp) elSp.textContent = `Spam: ${sp}`;
+          if (elSu) elSu.textContent = `Review: ${su}`;
+          if (elOk) elOk.textContent = `Inbox: ${ok}`;
+        };
+        if (simSusp) {
+          simSusp.oninput = e => {
+            const v = Math.min(Number(e.target.value), state.settings.spamThreshold - 5);
+            e.target.value = v;
+            state.settings.suspiciousThreshold = v;
+            updateSimPills();
+          };
+          simSusp.onchange = () => { reclassifyAll(); saveState(); render(); };
+        }
+        if (simSpam) {
+          simSpam.oninput = e => {
+            const v = Math.max(Number(e.target.value), state.settings.suspiciousThreshold + 5);
+            e.target.value = v;
+            state.settings.spamThreshold = v;
+            updateSimPills();
+          };
+          simSpam.onchange = () => { reclassifyAll(); saveState(); render(); };
+        }
+
+        // Settings bindings
+        document.querySelectorAll('[data-preset-mode]').forEach(btn => {
+          btn.onclick = () => {
+            const m = btn.getAttribute('data-preset-mode');
+            if (m === 'relaxed') { state.settings.spamThreshold = 72; state.settings.suspiciousThreshold = 42; }
+            else if (m === 'strict') { state.settings.spamThreshold = 48; state.settings.suspiciousThreshold = 24; }
+            else { state.settings.spamThreshold = 60; state.settings.suspiciousThreshold = 32; }
+            reclassifyAll(); saveState();
+            showToast(`Applied "${m}" sensitivity preset`, 'info');
+            render();
+          };
+        });
+        ['header', 'content', 'url'].forEach(k => {
+          const el = document.getElementById('w-' + k);
+          if (el) el.onchange = e => {
+            state.settings.weights[k] = Number(e.target.value);
+            reclassifyAll(); saveState(); render();
+          };
+        });
+        const abf = document.getElementById('add-block-form');
+        if (abf) abf.onsubmit = e => {
+          e.preventDefault();
+          const v = document.getElementById('add-block-input').value.trim();
+          if (v) blockDomain(v);
+        };
+        const aaf = document.getElementById('add-allow-form');
+        if (aaf) aaf.onsubmit = e => {
+          e.preventDefault();
+          const v = document.getElementById('add-allow-input').value.trim();
+          if (v) allowDomain(v);
+        };
+        document.querySelectorAll('[data-remove-block]').forEach(btn => {
+          btn.onclick = () => {
+            const d = btn.getAttribute('data-remove-block');
+            state.blocklist = state.blocklist.filter(x => x !== d);
+            reclassifyAll(); saveState(); render();
+          };
+        });
+        document.querySelectorAll('[data-remove-allow]').forEach(btn => {
+          btn.onclick = () => {
+            const d = btn.getAttribute('data-remove-allow');
+            state.allowlist = state.allowlist.filter(x => x !== d);
+            reclassifyAll(); saveState(); render();
+          };
+        });
+        const ec = document.getElementById('set-export-spam-csv');
+        if (ec) ec.onclick = exportSpamCsv;
+        const ej = document.getElementById('set-export-spam-json');
+        if (ej) ej.onclick = () => exportJson(true);
+        const ea = document.getElementById('set-export-all-json');
+        if (ea) ea.onclick = () => exportJson(false);
+        const rs = document.getElementById('set-reset-all');
+        if (rs) rs.onclick = () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = defaultState();
+          reclassifyAll();
+          saveState();
+          showToast('Reset demo emails, thresholds & AI model weights', 'info');
+          render();
+        };
+
+        bindResultButtons();
+      }
+
+      function handleUploadedFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        const batchResults = [];
+        let done = 0;
+
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const text = String(ev.target.result || '');
+            const chunks = file.name.toLowerCase().endsWith('.mbox') ? splitBatchEmails(text) : [text];
+            chunks.forEach(c => {
+              const em = parseUniversalEmail(c, file.name);
+              em.analysis = classifyEmail(em, state);
+              state.emails.unshift(em);
+              batchResults.push(em);
+            });
+            done++;
+            if (done === files.length) {
+              if (batchResults.length === 1) {
+                state.lastBatchResults = null;
+                state.lastScanResult = batchResults[0];
+              } else {
+                state.lastScanResult = null;
+                state.lastBatchResults = batchResults;
+              }
+              saveState();
+              showToast(`Imported & classified ${batchResults.length} email(s)`, 'info');
+              render();
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      // =========================================================================
+      // 17. MASTER RENDER
+      // =========================================================================
+      function render() {
+        renderNav();
+        renderHeader();
+        if (['spam', 'suspicious', 'inbox', 'all'].includes(state.activeView)) {
+          renderMailboxView();
+        } else if (state.activeView === 'scan') {
+          renderScanView();
+        } else if (state.activeView === 'agent') {
+          renderAgentView();
+        } else if (state.activeView === 'pipeline') {
+          renderPipelineView();
+        } else if (state.activeView === 'settings') {
+          renderSettingsView();
+        }
+        bindNavButtons();
+        bindWorkspaceEvents();
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
